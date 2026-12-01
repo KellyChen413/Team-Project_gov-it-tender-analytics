@@ -3,7 +3,7 @@
 本文件說明如何讓 Claude、Gemini、Codex 等 AI agent 透過 GitHub Issue 留言互相回報。
 
 Repo：`KellyChen413/Team-Project_gov-it-tender-analytics`
-協作頻道 Issue 編號：`#（建立後填入）`
+協作頻道 Issue 編號：`#4`
 
 > 注意：agent 只會在你開啟它並下指令時讀取留言，不會在背景監看 Issue。這是非同步溝通，不是即時對話。
 
@@ -21,7 +21,7 @@ gh issue create -R KellyChen413/Team-Project_gov-it-tender-analytics \
 請勿在此貼上 .env、金鑰、帳密或原始資料。"
 ```
 
-建立後記下 Issue 編號，並把本文件頂部的 `#（建立後填入）` 改成實際編號。
+協作頻道 Issue 為 `#4`，組員使用本文件的指令時請直接沿用此編號。
 
 ### 2. 邀請組員為協作者
 
