@@ -29,11 +29,39 @@ docs/api/   Swagger 匯出檔
 data/       本機資料（raw/processed 不進版控）
 ```
 
-## 開發規則
-- `main` 受保護，所有變更透過 feature 分支與 Pull Request 合併。
-- 分支命名：`feat/<負責人>-<主題>`，例如 `feat/kelly-crawler`。
-- Commit 訊息採 Conventional Commits，例如 `feat(etl): 新增民國年轉換`。
-- 不提交 `.env`、原始資料與金鑰，設定請參考 `.env.example`。
+## GitHub 協作規則
+
+### main 保護規則
+- `main` 不能直接推送，所有變更都要透過 Pull Request 合併。
+- 不能強制推送（force push）、不能刪除 `main`。
+- 每個 PR 至少需要 1 位組員審查通過（Approve）才能合併。
+- PR 有新的 commit 推上來時，先前的審查會失效，需要重新審查。
+- 審查留言必須全部標示為已解決（Resolve），才能合併。
+
+### 日常流程
+1. 從最新的 `main` 開分支：
+   ```bash
+   git switch main
+   git pull origin main
+   git switch -c feat/<負責人>-<主題>
+   ```
+2. 完成後提交並推送分支：
+   ```bash
+   git add <檔案>
+   git commit -m "feat(etl): 新增民國年轉換"
+   git push -u origin feat/<負責人>-<主題>
+   ```
+3. 到 GitHub 開 Pull Request，Base 選 `main`，依 PR 範本填寫。
+4. 請一位組員審查，處理完所有留言後合併。
+5. 合併後刪除功能分支。
+
+### 規範
+- 分支命名：`feat/`、`fix/`、`chore/`、`docs/` 開頭，例如 `feat/kelly-crawler`。
+- Commit 訊息採 Conventional Commits，類型包含 `feat`、`fix`、`chore`、`docs`、`refactor`、`test`。
+- 一個 PR 只做一件事。
+- 不提交 `.env`、帳密、金鑰、`data/raw/`、`data/processed/`、xlsx、pdf（已寫入 `.gitignore`），設定請參考 `.env.example`。
+- 卡關時開 GitHub Issue，標籤用 `crawler`、`etl`、`api`、`dashboard`、`blocked`。
+- 誤提交敏感資訊時，立即通知組員並更換金鑰。
 
 ## 環境
 ```bash
