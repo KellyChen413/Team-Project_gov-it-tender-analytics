@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" role="img">
+<title>專案風險矩陣</title>
+<desc>5 乘 5 風險矩陣，縱軸為可能性，橫軸為影響度，等級為兩者相乘。R1 為高風險（16）；R2、R3、R5、R4、R6、R7 為中風險。</desc>
+<rect width="900" height="640" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="12" fill="#333333">可能性（縱）5 高 → 1 低</text>
+<rect x="120" y="40" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="210" y="40" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="300" y="40" width="90" height="70" fill="#F7C1C1" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="390" y="40" width="90" height="70" fill="#F7C1C1" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="480" y="40" width="90" height="70" fill="#F7C1C1" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="120" y="110" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="210" y="110" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="300" y="110" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="390" y="110" width="90" height="70" fill="#F7C1C1" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="480" y="110" width="90" height="70" fill="#F7C1C1" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="120" y="180" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="210" y="180" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="300" y="180" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="390" y="180" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="480" y="180" width="90" height="70" fill="#F7C1C1" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="120" y="250" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="210" y="250" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="300" y="250" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="390" y="250" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="480" y="250" width="90" height="70" fill="#FAC775" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="120" y="320" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="210" y="320" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="300" y="320" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="390" y="320" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="480" y="320" width="90" height="70" fill="#C0DD97" stroke="#FFFFFF" stroke-width="2"/>
+<text x="105" y="79" font-size="13" fill="#333333" text-anchor="end">5</text>
+<text x="105" y="149" font-size="13" fill="#333333" text-anchor="end">4</text>
+<text x="105" y="219" font-size="13" fill="#333333" text-anchor="end">3</text>
+<text x="105" y="289" font-size="13" fill="#333333" text-anchor="end">2</text>
+<text x="105" y="359" font-size="13" fill="#333333" text-anchor="end">1</text>
+<text x="165" y="410" font-size="13" fill="#333333" text-anchor="middle">1</text>
+<text x="255" y="410" font-size="13" fill="#333333" text-anchor="middle">2</text>
+<text x="345" y="410" font-size="13" fill="#333333" text-anchor="middle">3</text>
+<text x="435" y="410" font-size="13" fill="#333333" text-anchor="middle">4</text>
+<text x="525" y="410" font-size="13" fill="#333333" text-anchor="middle">5</text>
+<text x="345" y="432" font-size="12" fill="#333333" text-anchor="middle">影響度（橫）1 低 → 5 高</text>
+<text x="435" y="150" font-size="14" fill="#412402" text-anchor="middle">R1</text>
+<text x="345" y="150" font-size="14" fill="#412402" text-anchor="middle">R2</text>
+<text x="435" y="220" font-size="14" fill="#412402" text-anchor="middle">R3</text>
+<text x="435" y="290" font-size="14" fill="#412402" text-anchor="middle">R5</text>
+<text x="345" y="210" font-size="14" fill="#412402" text-anchor="middle">R4 R6</text>
+<text x="345" y="228" font-size="14" fill="#412402" text-anchor="middle">R7</text>
+<rect x="600" y="40" width="14" height="14" fill="#F7C1C1"/>
+<text x="620" y="52" font-size="12" fill="#333333">高：15 分以上，立即執行 Plan B</text>
+<rect x="600" y="64" width="14" height="14" fill="#FAC775"/>
+<text x="620" y="76" font-size="12" fill="#333333">中：8–14 分，每週追蹤</text>
+<rect x="600" y="88" width="14" height="14" fill="#C0DD97"/>
+<text x="620" y="100" font-size="12" fill="#333333">低：7 分以下，記錄即可</text>
+<text x="20" y="462" font-size="14" fill="#222222">風險清單（分數為可能性 × 影響度）</text>
+<text x="20" y="486" font-size="13" fill="#222222">R1　組員被其他專案卡住（16，高）：契約先行、切片備援、砍除應有功能；12/17、12/21 決策</text>
+<text x="20" y="510" font-size="13" fill="#222222">R2　爬蟲被擋（12）：降速與快取、縮至 2025–2026、改手動匯入、不繞過驗證碼；12/07 決策</text>
+<text x="20" y="534" font-size="13" fill="#222222">R3　Failover 失敗或雲端費用超出（12）：定期 pg_dump、免費方案設預算警示；12/18 決策</text>
+<text x="20" y="558" font-size="13" fill="#222222">R4　三源格式不一，清洗拖累入庫（9）：先入庫可解析的 80%，其餘進 ingest_log；12/12 決策</text>
+<text x="20" y="582" font-size="13" fill="#222222">R5　g0v 授權不允許入庫（8）：改以政府電子採購網為主要決標來源，g0v 不使用</text>
+<text x="20" y="606" font-size="13" fill="#222222">R6　招標與決標案號對不上（9）：孤兒資料寫入 ingest_log 並排除統計，報告註明比率</text>
+<text x="20" y="630" font-size="13" fill="#222222">R7　AI 項目排擠核心工作（9）：直接砍掉 AI 項目，不影響主線</text>
+</svg>

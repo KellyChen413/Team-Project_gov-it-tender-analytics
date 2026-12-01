@@ -1,0 +1,5 @@
+# 分工確定後，依切片指定審查者，例如：
+# src/crawler/   @<github帳號A>
+# src/etl/       @<github帳號B>
+# db/            @<github帳號C>
+# 目前尚未指定，待開會後填入
