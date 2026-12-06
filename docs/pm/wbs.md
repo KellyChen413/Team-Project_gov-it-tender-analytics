@@ -2,6 +2,7 @@
 
 - **版本**：v0.1 草案（2026/12/06）
 - **建立人**：Kelly（W1 PM，負責 WBS 與 Issues 建立）
+- **進度追蹤**：https://github.com/users/KellyChen413/projects/9
 - **存放位置**：`docs/pm/wbs.md`
 - **狀態**：草案，待週會確認後定稿
 
