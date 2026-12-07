@@ -228,3 +228,9 @@ data/processed/
 *.xlsx
 *.pdf
 .env.local
+
+# 資料檔不進版控（規劃書）；確實需要的測試樣本用 git add -f
+*.csv
+*.jsonl
+/*.json
+Claude outputs/
