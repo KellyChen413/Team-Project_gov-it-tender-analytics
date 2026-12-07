@@ -94,6 +94,10 @@ class GcisCompanyExtractor(Extractor):
             self._log(tax_id, "ERROR", f"HTTP {status}")
             return "failed", []
 
+        # 查無公司資料時（如商號、學校），平臺回 200 加空白內容，不是 []
+        if not text.strip():
+            return "not_found", []
+
         for keyword in PLATFORM_ERROR_KEYWORDS:
             if keyword in text:
                 self._log(tax_id, "ERROR", f"平臺錯誤：{keyword}")
