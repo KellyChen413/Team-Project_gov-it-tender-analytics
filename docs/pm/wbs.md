@@ -2,7 +2,9 @@
 
 - **版本**：v0.2（2026/12/09：PM 固定 Kelly、v1.3 分工、Dashboard 分工、補計畫日期）
 - **建立人**：Kelly（PM）
-- **甘特圖**：Excel 版為唯一來源（改進度或日期即自動更新），圖片版見 `docs/assets/`
+- **甘特圖**：Excel 版為唯一來源（改進度或日期即自動更新）；圖片版 `docs/assets/team-gantt-2026-12-09.png`（PR #50）
+
+![團隊分工甘特圖](../assets/team-gantt-2026-12-09.png)
 - **進度追蹤**：https://github.com/users/KellyChen413/projects/9
 - **存放位置**：`docs/pm/wbs.md`
 - **狀態**：草案，待週會確認後定稿
