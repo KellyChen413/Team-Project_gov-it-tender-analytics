@@ -160,11 +160,11 @@ PM 固定由 Kelly 擔任（取消每週輪值），負責進度表（Excel 甘�
 
 **Dashboard 分工（v1.3，依 SD 第 11 節）**
 
-原則：依功能分的一條龍，誰負責哪支 API，就做該 API 的圖表與簡報段落。W2 先用 Mock JSON 出圖（M2），API 完成後切換成真實資料（M3）。
+原則：依功能分的一條龍，誰負責哪支 API，就做該 API 的圖表與簡報段落。W3 開頭（12/15–12/16）先完成框架並用 Mock JSON 出圖，API 完成後切換成真實資料（M3）。
 
 | # | 圖表 | 資料來源 API | 負責人 | 完成 |
 |---|---|---|---|---|
-| — | 框架（`app.py`、`api_client.py`、`charts.py`）與共用篩選列 | 全部 | Kelly | 12/13（Mock） |
+| — | 框架（`app.py`、`api_client.py`、`charts.py`）與共用篩選列 | 全部 | Kelly | 12/16（Mock） |
 | 1 | 每月標案件數與預算總額趨勢 | `/tender/trend` | Tim | 12/19 |
 | 2 | 採購金額前 10 大機關 | `/tender/trend` | Mars | 12/19 |
 | 3 | 標案類別占比 | `/tender/trend` | Mars | 12/19 |
@@ -186,8 +186,8 @@ PM 固定由 Kelly 擔任（取消每週輪值），負責進度表（Excel 甘�
 |---|---|---|
 | M0 | 12/01–12/02 | 啟動會議、Schema 與 API 契約凍結、Mock JSON 產出 |
 | M1 | 12/07 | 三源資料抓取完成，W1 驗收，SPI 第一次計算 |
-| M2 | 12/14 | 資料清洗入庫、雲端庫可連線、Dashboard 以 Mock 出圖、簡報草稿第一版 |
-| M3 | 12/21 | 三支 API 接真實資料、Dashboard 串接、Failover 演練完成、甘特圖完成 |
+| M2 | 12/14 | 資料清洗入庫、雲端庫可連線、簡報草稿第一版 |
+| M3 | 12/21 | Dashboard 框架以 Mock 出圖（12/16）、三支 API 接真實資料、Dashboard 串接、Failover 演練完成、甘特圖完成 |
 | M4 | 12/24 | Code Freeze（22:00 後僅接受修 bug 的 PR） |
 | M5 | 12/28 | 最終交付與發表，打 tag `v1.0` |
 
