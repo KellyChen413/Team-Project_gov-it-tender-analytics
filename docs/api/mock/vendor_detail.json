@@ -1,0 +1,26 @@
+{
+  "tax_id": "12345678",
+  "name": "範例資訊股份有限公司",
+  "company_status": "核准設立",
+  "capital_amount": 50000000,
+  "award_count": 23,
+  "award_total": 186500000,
+  "avg_award_rate": 0.934,
+  "top_agencies": [
+    {
+      "agency_name": "範例市政府資訊局",
+      "award_count": 6,
+      "award_total": 42000000
+    }
+  ],
+  "awards": [
+    {
+      "tender_id": "3.79.1|113-IT-025",
+      "case_no": "113-IT-025",
+      "title": "113年度資訊系統維護案",
+      "agency_name": "範例市政府資訊局",
+      "award_date": "2024-04-02",
+      "award_amount": 4350000
+    }
+  ]
+}

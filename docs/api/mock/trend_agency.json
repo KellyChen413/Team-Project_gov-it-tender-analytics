@@ -1,0 +1,20 @@
+[
+  {
+    "group": "範例部數位發展司",
+    "group_code": "A.15.2",
+    "tender_count": 182,
+    "budget_total": 3650000000,
+    "award_count": 176,
+    "award_total": 3320000000,
+    "avg_award_rate": 0.928
+  },
+  {
+    "group": "範例市政府資訊局",
+    "group_code": "3.79.1",
+    "tender_count": 241,
+    "budget_total": 2140000000,
+    "award_count": 233,
+    "award_total": 1950000000,
+    "avg_award_rate": 0.917
+  }
+]
