@@ -115,12 +115,12 @@ CREATE TABLE core.category (
 );
 
 -- 標案：一個「機關代碼＋案號」一列（Mars 2026-12-09 決定）
--- tender_id = 機關代碼 + ':' + 案號，例如 3.15.86:A0S231931
+-- tender_id = 機關代碼 + '|' + 案號，例如 3.15.86|A0S231931（與 API 契約 PR #49 一致）
 --   由資料庫自動算出（generated column），不能手動填，所以永遠和兩欄一致
---   機關代碼只有數字、英文大寫和點，案號不准含 ':'，所以 ':' 一定切得開
+--   機關代碼只有數字、英文大寫和點，案號不准含 '|'，所以 '|' 一定切得開
 -- 案號單獨會撞號（714 個案號跨機關重複），所以一定要和機關代碼合起來
 CREATE TABLE core.tender_case (
-    tender_id      VARCHAR(80)  GENERATED ALWAYS AS (agency_code || ':' || case_no) STORED PRIMARY KEY,
+    tender_id      VARCHAR(80)  GENERATED ALWAYS AS (agency_code || '|' || case_no) STORED PRIMARY KEY,
     agency_code    VARCHAR(20)  NOT NULL REFERENCES core.agency (agency_code),
     case_no        VARCHAR(50)  NOT NULL,
     title          VARCHAR(300) NOT NULL,
@@ -129,15 +129,15 @@ CREATE TABLE core.tender_case (
     budget_amount  NUMERIC(18,2),                 -- 招標公告上的預算，抓到招標公告後才有
     tender_announce_date DATE,                    -- 招標公告日，抓到後才有；算招標到決標天數
     has_tender_notice BOOLEAN,                    -- 有招標公告 / 沒有 / NULL = 還沒查
-    CONSTRAINT ck_tender_no_colon CHECK (position(':' in agency_code) = 0
-                                     AND position(':' in case_no) = 0),
+    CONSTRAINT ck_tender_no_separator CHECK (position('|' in agency_code) = 0
+                                         AND position('|' in case_no) = 0),
     CONSTRAINT ck_tender_budget CHECK (budget_amount IS NULL OR budget_amount >= 0)
 );
 
 -- 決標公告：一則一列（分批決標時一個標案有多則）
 CREATE TABLE core.award (
     notice_no      VARCHAR(20)  PRIMARY KEY,      -- 決標公告編號，更正沿用同編號
-    tender_id      VARCHAR(80)  NOT NULL          -- 例如 3.15.86:A0S231931
+    tender_id      VARCHAR(80)  NOT NULL          -- 例如 3.15.86|A0S231931
                    REFERENCES core.tender_case (tender_id),
     announce_date  DATE         NOT NULL,         -- 決標公告日期
     award_date     DATE,                          -- 決標日期
