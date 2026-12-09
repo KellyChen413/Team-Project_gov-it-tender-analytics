@@ -1,17 +1,17 @@
 # 一條龍專題分工（規劃書 v1.3，2026/12/09 更新）
 
 > 依規劃書修改版的對應：政府電子採購網 Mars、g0v 標案資料 Tim、經濟部商工行政 Kelly。
-> v1.3（12/09）起：清洗由 Mars 統一處理、入庫由 Tim 負責、入庫後驗證由 Kelly 負責、PM 固定由 Kelly 擔任、`/tender/vendor` 移交 Mars。與規劃書不一致時，以規劃書第六節為準。
+> v1.3（12/09）起：改為「依功能分的一條龍」，每人負責一個分析主題，從資料、API、圖表到簡報段落；清洗由 Mars、資料庫平台由 Tim 作為共用基礎；入庫後驗證由 Kelly 負責；PM 固定由 Kelly 擔任。與規劃書不一致時，以規劃書第六節為準。
 
 ## 一、切片分工（v1.3）
 
 | 成員 | 資料來源 | 清洗／資料庫 | API | Dashboard | 其他 |
 |---|---|---|---|---|---|
-| Mars | 政府電子採購網（爬蟲，限速與快取） | schema、ERD、鍵值表、DB 拆表、統一清洗 | `/tender/search`、`/tender/vendor` | 圖表 #2 前 10 大機關、#3 類別占比、#7 搜尋表格 | — |
-| Tim | g0v 標案介接 | 主要資料庫建置與入庫（含 `vendor` 寫入、入庫前驗證、`ingest_log`） | `/tender/trend`、Swagger | 圖表 #1 月度趨勢、#6 決標率趨勢 | 雲端備援、Failover 演練、部署文件 |
-| Kelly | 經濟部商工行政 | 入庫後驗證（獨立勾稽） | — | 框架與共用篩選列、圖表 #4 前 10 大廠商、#5 廠商比較、串接與連動測試 | PM（固定）、簡報整合 |
+| Mars（標案搜尋） | 政府電子採購網（爬蟲，限速與快取） | schema、ERD、鍵值表、DB 拆表、統一清洗（含 3.8 非公司型態標註） | `/tender/search` | 圖表 #2 前 10 大機關、#3 類別占比、#7 搜尋表格 | — |
+| Tim（採購趨勢） | g0v 標案介接 | 主要資料庫建置與入庫（含 `vendor` 寫入、入庫前驗證、`ingest_log`） | `/tender/trend`、Swagger | 圖表 #1 月度趨勢、#6 決標率趨勢 | 雲端備援、Failover 演練、部署文件 |
+| Kelly（廠商分析） | 經濟部商工行政 | 入庫後驗證（自動勾稽腳本） | `/tender/vendor` | 框架與共用篩選列、圖表 #4 前 10 大廠商、#5 廠商比較 | PM（固定）、簡報統整 |
 
-剩餘工作量（12/09 起，工作天數 ×（1－進度））：Kelly 約 42 天、Mars 約 40 天、Tim 約 40 天。
+剩餘工作量（12/09 起，工作天數 ×（1－進度））：Kelly 約 39 天（PM 約 13、技術約 26）、Mars 約 33 天、Tim 約 40 天。Dashboard 篩選連動測試併入 0.4 整合測試，三人一起做。
 
 ## 二、共同工作（RAM）
 
@@ -25,7 +25,7 @@
 | Failover 演練 | Tim | Kelly | 12/21 前完成，紀錄於 `docs/failover_drill.md` |
 | 系統架構圖 | Tim | Kelly | `docs/architecture.png` |
 | Swagger 匯出與部署文件 | Tim | Mars | 12/21、12/28 完成 |
-| Dashboard 整合 | Kelly | Mars、Tim | 各人圖表放在 `dashboard/`，由 Kelly 整合與連動測試 |
+| Dashboard 框架 | Kelly | Mars、Tim | 各人圖表放在 `dashboard/`，Kelly 提供框架與篩選列；連動測試於 0.4 三人一起做 |
 | API 契約 `docs/api_contract.md` | 全員 | 全員 | PR #49，三人核准後凍結，變更需三人同意 |
 
 ## 三、v1.2 變動項目
