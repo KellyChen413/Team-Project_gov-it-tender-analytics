@@ -1,0 +1,26 @@
+[
+  {
+    "period": "2024-01",
+    "tender_count": 356,
+    "budget_total": 1080000000,
+    "award_count": 341,
+    "award_total": 962000000,
+    "avg_award_rate": 0.915
+  },
+  {
+    "period": "2024-02",
+    "tender_count": 298,
+    "budget_total": 905000000,
+    "award_count": 287,
+    "award_total": 812000000,
+    "avg_award_rate": 0.921
+  },
+  {
+    "period": "2024-03",
+    "tender_count": 412,
+    "budget_total": 1250000000,
+    "award_count": 398,
+    "award_total": 1103000000,
+    "avg_award_rate": 0.912
+  }
+]

@@ -1,0 +1,74 @@
+{
+  "items": [
+    {
+      "tender_id": "3.79.1|113-IT-025",
+      "agency_code": "3.79.1",
+      "agency_name": "範例市政府資訊局",
+      "case_no": "113-IT-025",
+      "title": "113年度資訊系統維護案",
+      "category": "843",
+      "category_name": "軟體執行服務",
+      "budget_amount": 4800000,
+      "announce_date": "2024-03-12",
+      "status": "awarded",
+      "award_date": "2024-04-02",
+      "award_amount": 4350000,
+      "award_rate": 0.906,
+      "vendors": [
+        {
+          "tax_id": "12345678",
+          "name": "範例資訊股份有限公司"
+        }
+      ]
+    },
+    {
+      "tender_id": "A.15.2|1140088",
+      "agency_code": "A.15.2",
+      "agency_name": "範例部數位發展司",
+      "case_no": "1140088",
+      "title": "雲端資安監控平台建置案",
+      "category": "842",
+      "category_name": "軟體建置服務",
+      "budget_amount": 12500000,
+      "announce_date": "2025-06-20",
+      "status": "awarded",
+      "award_date": "2025-07-15",
+      "award_amount": 11800000,
+      "award_rate": 0.944,
+      "vendors": [
+        {
+          "tax_id": "23456789",
+          "name": "示範系統整合有限公司"
+        },
+        {
+          "tax_id": "34567890",
+          "name": "財團法人範例資訊研究院"
+        }
+      ]
+    },
+    {
+      "tender_id": "3.82.4|D114-031",
+      "agency_code": "3.82.4",
+      "agency_name": "範例縣政府教育處",
+      "case_no": "D114-031",
+      "title": "校務行政系統擴充案",
+      "category": "843",
+      "category_name": "軟體執行服務",
+      "budget_amount": null,
+      "announce_date": "2025-09-03",
+      "status": "awarded",
+      "award_date": "2025-09-30",
+      "award_amount": 980000,
+      "award_rate": null,
+      "vendors": [
+        {
+          "tax_id": "00000000",
+          "name": "UNKNOWN"
+        }
+      ]
+    }
+  ],
+  "total": 3,
+  "page": 1,
+  "page_size": 20
+}
