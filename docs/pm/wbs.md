@@ -5,6 +5,9 @@
 - **進度追蹤**：https://github.com/users/KellyChen413/projects/9
 - **存放位置**：`docs/pm/wbs.md`
 - **狀態**：草案，待週會確認後定稿
+- **團隊分工甘特圖**：`docs/assets/team-gantt-2026-12-09.png`（12/09 版，已反映新分工；下表尚未同步更新）
+
+![團隊分工甘特圖](../assets/team-gantt-2026-12-09.png)
 
 ## 編號規則
 
