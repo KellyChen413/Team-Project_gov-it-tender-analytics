@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gov-it-tender-analytics｜專案進度儀表板</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --navy: #1e293b;
+      --blue: #2563eb;
+      --blue-bg: #dbeafe;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --gray: #64748b;
+      --gray-bg: #e2e8f0;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* ---------- 頂部控制列（列印隱藏） ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .source-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .source-badge.live { background: rgba(22, 163, 74, 0.28); color: #bbf7d0; }
+    .source-badge.local { background: rgba(37, 99, 235, 0.35); color: #bfdbfe; }
+    .source-badge.demo { background: rgba(217, 119, 6, 0.35); color: #fde68a; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .mode-btn {
+      border: 0;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    /* 更多選項下拉選單（⋯） */
+    .more-wrap {
+      position: relative;
+    }
+    .btn-icon {
+      padding: 6px 10px;
+      font-size: 15px;
+      line-height: 1;
+      letter-spacing: 1px;
+    }
+    .more-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 156px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+      padding: 5px;
+      z-index: 100;
+    }
+    .more-menu.open { display: block; }
+    .more-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: block;
+    }
+    .more-item:hover { background: #f1f5f9; color: var(--blue); }
+
+    .workflow-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .workflow-link {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blue);
+      text-decoration: none;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 3px 9px;
+    }
+    .workflow-link:hover { background: #dbeafe; }
+
+    .sim-banner {
+      display: none;
+      background: #fffbeb;
+      border-bottom: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 7px 20px;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sim-banner.visible { display: flex; }
+    .sim-reset {
+      border: 1px solid #d97706;
+      background: #fff;
+      color: #92400e;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ---------- 主容器 ---------- */
+    .container {
+      max-width: 1320px;
+      margin: 18px auto 36px;
+      padding: 0 18px;
+    }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* ---------- 簡報投影片卡片（螢幕＆列印共用） ---------- */
+    .slide-page {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 18px 22px;
+      margin-bottom: 18px;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+    .slide-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+    .slide-title {
+      margin: 2px 0 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .slide-meta {
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .slide-meta b { color: var(--text); }
+
+    /* KPI 5 格 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .kpi-card.green { border-top-color: var(--green); }
+    .kpi-card.blue { border-top-color: var(--blue); }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.red { border-top-color: var(--red); }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 2px 0;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .status-mini-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.ahead { background: #ccfbf1; color: #0f766e; }
+    .pill.done { background: var(--green-bg); color: #15803d; }
+    .pill.doing { background: var(--blue-bg); color: #1d4ed8; }
+    .pill.late { background: var(--red-bg); color: #b91c1c; }
+    .pill.todo { background: var(--gray-bg); color: #475569; }
+    .pill.warn { background: var(--amber-bg); color: #b45309; }
+
+    /* SVG 區塊 */
+    .chart-box {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px 6px;
+      background: #fff;
+    }
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .chart-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .chart-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* 簡報模式點擊展開細項（僅螢幕顯示） */
+    .drilldown-box {
+      display: none;
+      margin-top: 12px;
+      border: 1px solid #bfdbfe;
+      background: #f8fafc;
+      border-radius: 9px;
+      padding: 10px 14px;
+    }
+    .drilldown-box.open { display: block; }
+    .drilldown-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .close-btn {
+      border: 0;
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 第 2 頁：階段卡片 3×2 與下方雙欄 */
+    .phase-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .phase-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .phase-card.light-red { border-left: 4px solid var(--red); background: #fffafa; }
+    .phase-card.light-yellow { border-left: 4px solid var(--amber); background: #fffdf5; }
+    .phase-card.light-green { border-left: 4px solid var(--green); background: #f7fef9; }
+    .phase-card.light-gray { border-left: 4px solid #94a3b8; }
+
+    .phase-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .phase-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .light-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .light-badge.red { background: var(--red-bg); color: #b91c1c; }
+    .light-badge.yellow { background: var(--amber-bg); color: #b45309; }
+    .light-badge.green { background: var(--green-bg); color: #15803d; }
+    .light-badge.gray { background: var(--gray-bg); color: #475569; }
+
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .phase-card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .phase-card-reason {
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    .slide2-bottom {
+      display: grid;
+      grid-template-columns: 1.08fr 0.86fr 1.16fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    /* 內部模式 EVM 計算標準卡 */
+    .evm-guide {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .evm-guide summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .evm-guide summary::-webkit-details-marker { display: none; }
+    .evm-guide-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .evm-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .evm-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .evm-item-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+    .evm-formula {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      color: var(--blue);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .evm-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .evm-status-rules {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    /* ---------- 通用表格 ---------- */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border-bottom: 1.5px solid var(--border);
+      padding: 7px 8px;
+      white-space: nowrap;
+    }
+    td {
+      border-bottom: 1px solid #eef2f6;
+      padding: 7px 8px;
+      vertical-align: middle;
+    }
+    tr:hover td { background: #f8fafc; }
+    a.issue-link {
+      color: var(--navy);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a.issue-link:hover {
+      color: var(--blue);
+      text-decoration: underline;
+    }
+
+    /* ---------- 內部模式 ---------- */
+    .workload-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .workload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+    .workload-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .owner-name {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .load-pct {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .load-pct.over { color: var(--red); }
+    .load-pct.ok { color: var(--green); }
+
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .filter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    select, input[type="search"], input[type="date"] {
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--text);
+    }
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+    .table-summary {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+    }
+    .progress-input {
+      width: 58px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      padding: 2px 5px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+    .inline-bar {
+      width: 68px;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .inline-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* ---------- 個人週報（A4 直向單頁） ---------- */
+    .personal-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin: 0 auto 16px;
+      max-width: 820px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .personal-sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      max-width: 820px;
+      margin: 0 auto 20px;
+      padding: 22px 26px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .p-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 3px solid var(--navy);
+      padding-bottom: 10px;
+      gap: 12px;
+    }
+    .p-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .p-title {
+      margin: 2px 0 3px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .p-role {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .p-meta {
+      text-align: right;
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .p-meta b { color: var(--text); }
+    .p-kpis {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .p-kpi {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+    .p-kpi .v { font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .p-kpi .l { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .p-sec-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy);
+      padding-left: 8px;
+      border-left: 4px solid var(--navy);
+      margin: 2px 0 6px;
+    }
+    .p-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .p-note-box {
+      width: 100%;
+      min-height: 54px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text);
+      border: 1px dashed #cbd5e1;
+      border-radius: 7px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      resize: vertical;
+    }
+    .p-footer {
+      margin-top: 4px;
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid, .evm-grid { grid-template-columns: repeat(2, 1fr); }
+      .p-kpis { grid-template-columns: repeat(3, 1fr); }
+      .phase-cards, .workload-grid, .slide2-bottom, .p-cols { grid-template-columns: 1fr; }
+    }
+
+    /* ---------- 列印專屬規則（簡報橫向 2 頁／個人週報直向單頁） ---------- */
+    @media print {
+      body {
+        background: #fff !important;
+      }
+      .no-print, .topbar, .sim-banner, .drilldown-box, .footer-note, .personal-toolbar {
+        display: none !important;
+      }
+      .container {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.print-presentation #presentationView { display: block !important; }
+      body.print-presentation #internalView,
+      body.print-presentation #personalView { display: none !important; }
+
+      body.print-personal #personalView { display: block !important; }
+      body.print-personal #presentationView,
+      body.print-personal #internalView { display: none !important; }
+
+      .slide-page {
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 2mm 2mm 0 !important;
+        height: 192mm;
+        overflow: hidden;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+      }
+      .slide-page:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .personal-sheet {
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 2mm 2mm 0 !important;
+        min-height: 276mm;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+      }
+      .personal-sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .p-note-box {
+        border: 1px solid #e2e8f0 !important;
+        background: #fff !important;
+        resize: none !important;
+      }
+      .p-note-box::placeholder { color: transparent !important; }
+      .kpi-grid {
+        grid-template-columns: repeat(5, 1fr) !important;
+        gap: 6px !important;
+        margin-bottom: 8px !important;
+      }
+      .p-kpis { grid-template-columns: repeat(6, 1fr) !important; }
+      .p-cols { grid-template-columns: 1fr 1fr !important; }
+      .kpi-value { font-size: 20px !important; }
+      .phase-cards {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+        margin-bottom: 10px !important;
+      }
+      .slide2-bottom {
+        grid-template-columns: 1.08fr 0.86fr 1.16fr !important;
+        gap: 8px !important;
+      }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+  <style id="printPageStyle">@page { size: A4 landscape; margin: 7mm; }</style>
+</head>
+<body class="print-presentation">
+  <!-- 頂部功能列 -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-title" id="navTitle">gov-it-tender-analytics｜專案進度儀表板</span>
+      <span class="source-badge" id="sourceBadge">載入中...</span>
+    </div>
+    <div class="controls">
+      <div class="mode-switch" role="tablist" aria-label="檢視模式切換">
+        <button class="mode-btn active" id="btnPresentation" type="button">簡報模式</button>
+        <button class="mode-btn" id="btnInternal" type="button">內部模式</button>
+        <button class="mode-btn" id="btnPersonal" type="button">個人回報</button>
+      </div>
+      <button class="btn btn-primary" id="btnPrintPdf" type="button" title="匯出 PDF 報告">匯出 PDF</button>
+      <div class="more-wrap">
+        <button class="btn btn-icon" id="btnMoreMenu" type="button" aria-label="更多操作" aria-expanded="false" title="資料匯入與備份">⋯</button>
+        <div class="more-menu" id="moreMenu" role="menu">
+          <button class="more-item" id="btnImport" type="button" role="menuitem">匯入 JSON / CSV</button>
+          <button class="more-item" id="btnExportJson" type="button" role="menuitem">匯出備份 JSON</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".json,.csv,.tsv,text/csv,application/json" hidden />
+    </div>
+  </header>
+
+  <!-- What-If 模擬提示列 -->
+  <div class="sim-banner no-print" id="simBanner">
+    <span>進度試算中（僅供檢視，不影響原始紀錄）</span>
+    <button class="sim-reset" id="btnResetSim" type="button">還原</button>
+  </div>
+
+  <main class="container">
+    <!-- ==================== 1. 簡報模式（2 頁橫向簡報） ==================== -->
+    <section id="presentationView" class="view-section active">
+      <!-- Slide 1：KPI 總覽 ＋ 階段甘特圖（含 M0–M5 里程碑） -->
+      <article class="slide-page" id="slide1">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">PROJECT STATUS REPORT · 1 / 2</div>
+            <h1 class="slide-title" id="s1Title">gov-it-tender-analytics｜階段進度總覽</h1>
+          </div>
+          <div class="slide-meta" id="s1Meta"></div>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="chart-box">
+          <div class="chart-head">
+            <span class="chart-title">階段進度與里程碑甘特圖</span>
+            <span class="chart-hint no-print">點選階段檢視明細</span>
+          </div>
+          <div id="ganttSvgWrap"></div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>超前</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#16a34a"></span>完成</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#2563eb"></span>進行中</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fee2e2;border:1.5px solid #dc2626"></span>落後</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#e2e8f0;border:1px solid #94a3b8"></span>未開始</span>
+            <span class="legend-item"><span style="color:#d97706;font-weight:800">◆</span> 里程碑</span>
+            <span class="legend-item"><span style="color:#dc2626;font-weight:800">│</span> 今日</span>
+          </div>
+        </div>
+
+        <!-- 點擊階段展開的細項區（列印自動隱藏） -->
+        <div class="drilldown-box no-print" id="drilldownBox">
+          <div class="drilldown-head">
+            <span id="drilldownTitle"></span>
+            <button class="close-btn" id="btnCloseDrilldown" type="button">收合</button>
+          </div>
+          <div id="drilldownTable"></div>
+        </div>
+      </article>
+
+      <!-- Slide 2：階段里程碑卡片 ＋ S 曲線 ＋ 落後／延期追蹤表 -->
+      <article class="slide-page" id="slide2">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">PROJECT STATUS REPORT · 2 / 2</div>
+            <h2 class="slide-title">階段里程碑摘要與風險追蹤</h2>
+          </div>
+          <div class="slide-meta" id="s2Meta"></div>
+        </div>
+
+        <div class="phase-cards" id="phaseCards"></div>
+
+        <div class="slide2-bottom">
+          <div class="chart-box">
+            <div class="chart-head">
+              <span class="chart-title">計畫與實際進度曲線（PV / EV）</span>
+              <span class="chart-hint" id="curveModeHint"></span>
+            </div>
+            <div id="curveSvgWrap"></div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-head">
+              <span class="chart-title">專案風險矩陣（5×5）</span>
+              <span class="chart-hint">紅 ≥15 · 黃 8–14 · 綠 ≤7</span>
+            </div>
+            <div id="riskMatrixWrap"></div>
+          </div>
+
+          <div class="chart-box" style="display:flex;flex-direction:column;">
+            <div class="chart-head">
+              <span class="chart-title">主要風險與應變計畫</span>
+              <span class="chart-hint">基準排程鎖定</span>
+            </div>
+            <div id="riskTableWrap" style="flex:1;overflow:hidden;"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 2. 內部模式（開發團隊細項） ==================== -->
+    <section id="internalView" class="view-section">
+      <div class="workload-grid" id="workloadGrid"></div>
+
+      <details class="evm-guide" open>
+        <summary>
+          <span>進度與績效指標計算標準（EV / PV / SPI・人天加權）</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">收合／展開</span>
+        </summary>
+        <div class="evm-guide-body">
+          <div class="evm-grid">
+            <div class="evm-item">
+              <div class="evm-item-title">BAC（總預估人天）</div>
+              <div class="evm-formula">BAC = Σ 預估人天</div>
+              <div class="evm-desc">依團隊產能基準（3 人 × 2 人天／週 × 4 週 ＝ 24 人天）估算；若看板未填人天，自動退回任務等權計算。</div>
+            </div>
+            <div class="evm-item">
+              <div class="evm-item-title">EV（實獲值／已完成人天）</div>
+              <div class="evm-formula">EV = Σ (人天 × 完成%)</div>
+              <div class="evm-desc">衡量實際創造的工作產出；整體完成率 ＝ EV ÷ BAC。全員共同任務於個人統計時均攤 1/3。</div>
+            </div>
+            <div class="evm-item">
+              <div class="evm-item-title">PV（計畫值／基準應完成）</div>
+              <div class="evm-formula">PV = Σ (人天 × 時間比例)</div>
+              <div class="evm-desc">各任務依鎖定基準區間（開始日–結束日）線性攤提至報告日之累計人天；計畫進度 ＝ PV ÷ BAC。</div>
+            </div>
+            <div class="evm-item">
+              <div class="evm-item-title">SPI（進度績效指數）</div>
+              <div class="evm-formula">SPI = EV ÷ PV</div>
+              <div class="evm-desc">≥ 0.95 正常、0.80–0.94 注意、&lt; 0.80 落後。固定於 12/07、12/14、12/21 里程碑節點正式檢核。</div>
+            </div>
+          </div>
+          <div class="evm-status-rules">
+            <b style="color:var(--navy);">任務狀態判讀（週節奏）：</b>
+            <span><span class="pill ahead">超前</span> 截止日前提前完工或提前開工</span>
+            <span><span class="pill done">完成</span> 進度 100% 或 Issue 關閉</span>
+            <span><span class="pill doing">進行中</span> 已開工且未超過截止日</span>
+            <span><span class="pill late">落後</span> 超過截止日未完成或主動標記</span>
+            <span><span class="pill todo">未開始</span> 尚未達開始日</span>
+          </div>
+        </div>
+      </details>
+
+      <details class="evm-guide" open>
+        <summary>
+          <span>團隊協作與進度同步作業流程</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">收合／展開</span>
+        </summary>
+        <div class="evm-guide-body">
+          <div class="evm-grid">
+            <div class="evm-item">
+              <div class="evm-item-title">1. 更新看板（單一資料源）</div>
+              <div class="evm-desc">推進工作時直接於 GitHub Projects 更新 <b>進度</b>、<b>狀態</b> 或關閉 Issue；如遇延期，請維持原基準日期並填寫 <b>延期原因</b>。</div>
+            </div>
+            <div class="evm-item">
+              <div class="evm-item-title">2. 自動同步本儀表板</div>
+              <div class="evm-desc">看板與 Issue 異動後由 GitHub Actions 自動同步（每 3 小時定時＋Issue 開關觸發）；會議前亦可至 Actions 手動觸發立即更新。</div>
+            </div>
+            <div class="evm-item">
+              <div class="evm-item-title">3. 協作頻道回報（Issue #4）</div>
+              <div class="evm-desc">完成階段交付或開 PR 後依專案規範於 Issue #4 留言；<b>留言僅作溝通紀錄，不會自動異動看板數字</b>，須由負責人或 PM 更新看板。</div>
+            </div>
+            <div class="evm-item">
+              <div class="evm-item-title">4. 每週輸出個人週報</div>
+              <div class="evm-desc">切至上方 <b>個人回報</b> → 選取姓名 → 填寫本週補充說明 → 點擊 <b>匯出 PDF</b>，即可產出直向 A4 週報繳交。</div>
+            </div>
+          </div>
+          <div class="workflow-links">
+            <a class="workflow-link" href="https://github.com/users/KellyChen413/projects/9" target="_blank" rel="noopener">開啟 GitHub Projects 看板</a>
+            <a class="workflow-link" href="https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/4" target="_blank" rel="noopener">開啟協作頻道 Issue #4</a>
+            <a class="workflow-link" href="https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/actions/workflows/sync-project-dashboard.yml" target="_blank" rel="noopener">Actions 手動立即同步</a>
+          </div>
+        </div>
+      </details>
+
+      <div class="filter-panel">
+        <div class="filter-group">
+          <span class="filter-label">階段</span>
+          <select id="filterPhase"><option value="ALL">全部階段</option></select>
+        </div>
+        <div class="filter-group" id="ownerFilterGroup">
+          <span class="filter-label">負責人</span>
+        </div>
+        <div class="filter-group" id="statusFilterGroup">
+          <span class="filter-label">狀態</span>
+        </div>
+        <div class="filter-group" style="margin-left:auto;">
+          <input type="search" id="filterKeyword" placeholder="搜尋 WBS 或工作項目..." />
+          <button class="chip-btn" id="btnClearFilter" type="button">重設</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-summary" id="internalSummary"></div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:68px;">WBS</th>
+              <th style="width:140px;">階段</th>
+              <th>工作項目</th>
+              <th style="width:76px;">負責人</th>
+              <th style="width:118px;">計畫期間</th>
+              <th style="width:68px;text-align:center;">人天</th>
+              <th style="width:155px;">進度</th>
+              <th style="width:78px;text-align:center;">狀態</th>
+              <th style="width:185px;">備註</th>
+            </tr>
+          </thead>
+          <tbody id="internalTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 個人進度回報（A4 直向列印） ==================== -->
+    <section id="personalView" class="view-section">
+      <div class="personal-toolbar no-print">
+        <div class="filter-group" id="memberSelectGroup">
+          <span class="filter-label">選擇成員</span>
+        </div>
+        <button class="btn btn-primary" id="btnPrintPersonal" type="button" style="background:var(--navy);border-color:var(--navy);">列印個人週報（A4 直向 PDF）</button>
+        <div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px dashed var(--border);">
+          <div class="filter-group" id="personalWeekGroup">
+            <span class="filter-label">報告期間</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">自訂區間</span>
+            <input type="date" id="personalStart" aria-label="篩選開始日期" />
+            <span style="color:var(--text-muted);font-size:12px;">–</span>
+            <input type="date" id="personalEnd" aria-label="篩選結束日期" />
+          </div>
+        </div>
+      </div>
+      <div id="personalSheetsWrap"></div>
+    </section>
+
+    <div class="footer-note no-print">
+      資料來源：GitHub Projects · 基準排程鎖定管理
+    </div>
+  </main>
+
+  <script>
+    /* =====================================================================
+       內建離線預覽範例資料（當本機雙擊開啟、尚未取得線上 data.json 時自動顯示）
+       ===================================================================== */
+    const FALLBACK_DATA = {
+      meta: {
+        project_title: "gov-it-tender-analytics（政府資訊標案分析）",
+        project_url: "https://github.com/users/KellyChen413/projects/9",
+        generated_at: "2026-12-10T12:00:00+08:00",
+        today: "2026-12-10",
+        baseline_start: "2026-12-01",
+        baseline_end: "2026-12-28",
+        weighting_mode: "effort_pd",
+        weekly_capacity_pd: 2.0,
+        team_size: 3
+      },
+      milestones: [
+        { id: "M0", name: "M0 契約凍結", date: "2026-12-02" },
+        { id: "M1", name: "M1 三源資料", date: "2026-12-07" },
+        { id: "M2", name: "M2 清洗入庫", date: "2026-12-14" },
+        { id: "M3", name: "M3 接真實資料", date: "2026-12-21" },
+        { id: "M4", name: "M4 Code Freeze", date: "2026-12-24" },
+        { id: "M5", name: "M5 交付發表", date: "2026-12-28" }
+      ],
+      risks: [
+        { id: "R1", title: "跨專案排程衝突致 API／儀表板延遲", likelihood: 4, impact: 4, owner: "Kelly", decision_date: "12/17、12/21", plan_b: "契約凍結與 Mock 先行；設主責備援；保核心功能" },
+        { id: "R2", title: "政府採購網爬蟲限流或封鎖", likelihood: 4, impact: 3, owner: "Mars", decision_date: "12/07（已緩解）", plan_b: "降速快取；改手動匯入並以 g0v 為主來源" },
+        { id: "R3", title: "Failover 切換失敗或雲端資源超支", likelihood: 3, impact: 4, owner: "Tim", decision_date: "12/18", plan_b: "定期 pg_dump 演練；免費方案並設預算警示" },
+        { id: "R4", title: "三源資料格式不一拖累清洗入庫", likelihood: 3, impact: 3, owner: "Mars", decision_date: "12/12", plan_b: "先入庫可解析 80%，異常記 ops.load_issue_log" }
+      ],
+      tasks: [
+        { issue_number: 13, wbs: "0.1", title: "WBS 與專案看板建置", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/13", phase: "0. 啟動與契約", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-01", end: "2026-12-07", effort_pd: 0.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 33, wbs: "4.2", title: "db/schema.sql 與 ER 圖", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/33", phase: "0. 啟動與契約", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-01", end: "2026-12-02", effort_pd: 0.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 21, wbs: "2.0a", title: "g0v 授權確認", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/21", phase: "0. 啟動與契約", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-01", end: "2026-12-02", effort_pd: 0.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 15, wbs: "0.3", title: "API 契約凍結（api_contract.md）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/15", phase: "0. 啟動與契約", assignees: ["Kelly", "Mars", "Tim"], owner_label: "全員", start: "2026-12-10", end: "2026-12-14", effort_pd: 1.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 18, wbs: "1.1", title: "政府電子採購網爬蟲與資訊服務類篩選", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/18", phase: "1. 三源收集", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-01", end: "2026-12-07", effort_pd: 1.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 22, wbs: "2.1", title: "g0v 下載、解析、欄位對應", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/22", phase: "1. 三源收集", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-03", end: "2026-12-07", effort_pd: 1.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 23, wbs: "3.1–3.5", title: "商工資料擷取與得標廠商統編比對", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/23", phase: "1. 三源收集", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-01", end: "2026-12-07", effort_pd: 1.0, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 26, wbs: "3.4", title: "決標與商工第一階段清洗", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/26", phase: "1. 三源收集", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-03", end: "2026-12-07", effort_pd: 0.5, progress_pct: 100, manual_status: "完成", delay_reason: "", issue_state: "CLOSED" },
+        { issue_number: 53, wbs: "4.4", title: "鍵值表（機關代碼＋案號對應）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/53", phase: "2. 清洗與 DB", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-08", end: "2026-12-14", effort_pd: 0.5, progress_pct: 80, manual_status: "進行中", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 19, wbs: "1.2", title: "DB 拆表（招標／決標以案號對應）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/19", phase: "2. 清洗與 DB", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-08", end: "2026-12-14", effort_pd: 0.5, progress_pct: 70, manual_status: "進行中", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 32, wbs: "4.1", title: "三源資料統一清洗與標註", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/32", phase: "2. 清洗與 DB", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-08", end: "2026-12-14", effort_pd: 1.0, progress_pct: 40, manual_status: "進行中", note: "已完成 Schema 與 ERD，統一清洗進行中", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 54, wbs: "4.5", title: "主要資料庫建置與入庫驗證", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/54", phase: "2. 清洗與 DB", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-08", end: "2026-12-14", effort_pd: 1.5, progress_pct: 50, manual_status: "進行中", note: "已完成資料庫建置，待資料入庫驗證", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 39, wbs: "6.1", title: "雲端備援資料庫（GCP／AWS）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/39", phase: "2. 清洗與 DB", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-08", end: "2026-12-14", effort_pd: 0.5, progress_pct: 40, manual_status: "進行中", note: "雲端備援環境建置中", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 55, wbs: "4.6", title: "入庫後驗證（自動勾稽腳本）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/55", phase: "2. 清洗與 DB", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-12", end: "2026-12-14", effort_pd: 1.0, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 56, wbs: "5.4.1", title: "Dashboard 框架與共用篩選列（Mock）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/56", phase: "3. API 與儀表板", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-15", end: "2026-12-16", effort_pd: 0.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 35, wbs: "5.1", title: "/tender/search API", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/35", phase: "3. API 與儀表板", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-15", end: "2026-12-21", effort_pd: 1.0, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 36, wbs: "5.2", title: "/tender/trend API 與 Swagger", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/36", phase: "3. API 與儀表板", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-15", end: "2026-12-21", effort_pd: 1.0, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 37, wbs: "5.3", title: "/tender/vendor API", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/37", phase: "3. API 與儀表板", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-15", end: "2026-12-21", effort_pd: 1.0, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 57, wbs: "5.4.2", title: "Dashboard 圖表 #2 #3 #7（機關、類別、搜尋表）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/57", phase: "3. API 與儀表板", assignees: ["Mars"], owner_label: "Mars", start: "2026-12-15", end: "2026-12-19", effort_pd: 1.0, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 58, wbs: "5.4.3", title: "Dashboard 圖表 #1 #6（月度趨勢、決標率趨勢）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/58", phase: "3. API 與儀表板", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-15", end: "2026-12-19", effort_pd: 0.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 59, wbs: "5.4.4", title: "Dashboard 圖表 #4 #5（廠商排名、廠商比較）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/59", phase: "3. API 與儀表板", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-17", end: "2026-12-19", effort_pd: 0.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 40, wbs: "6.2", title: "Failover 切換演練", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/40", phase: "3. API 與儀表板", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-15", end: "2026-12-21", effort_pd: 0.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 52, wbs: "0.6", title: "專案簡報製作", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/52", phase: "4. 整合與交付", assignees: ["Kelly", "Mars", "Tim"], owner_label: "全員", start: "2026-12-15", end: "2026-12-25", effort_pd: 1.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 16, wbs: "0.4", title: "系統整合測試與 Code Freeze", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/16", phase: "4. 整合與交付", assignees: ["Kelly", "Mars", "Tim"], owner_label: "全員", start: "2026-12-22", end: "2026-12-24", effort_pd: 1.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 41, wbs: "6.3", title: "部署文件", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/41", phase: "4. 整合與交付", assignees: ["Tim"], owner_label: "Tim", start: "2026-12-22", end: "2026-12-28", effort_pd: 0.5, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 17, wbs: "0.5", title: "最終整合、發表與交付（v1.0）", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/17", phase: "4. 整合與交付", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-22", end: "2026-12-28", effort_pd: 1.0, progress_pct: 0, manual_status: "未開始", delay_reason: "", issue_state: "OPEN" },
+        { issue_number: 14, wbs: "0.2", title: "專案進度控管與週報", url: "https://github.com/KellyChen413/Team-Project_gov-it-tender-analytics/issues/14", phase: "貫穿管理", assignees: ["Kelly"], owner_label: "Kelly", start: "2026-12-08", end: "2026-12-21", effort_pd: 1.0, progress_pct: 25, manual_status: "進行中", delay_reason: "", issue_state: "OPEN" }
+      ]
+    };
+
+    const PHASE_ORDER = [
+      "0. 啟動與契約",
+      "1. 三源收集",
+      "2. 清洗與 DB",
+      "3. API 與儀表板",
+      "4. 整合與交付",
+      "貫穿管理"
+    ];
+
+    const OWNER_COLORS = {
+      Kelly: "#2563eb",
+      Mars: "#ea580c",
+      Tim: "#16a34a",
+      "全員": "#475569"
+    };
+
+    const MEMBER_PROFILES = {
+      Kelly: { github: "KellyChen413", role: "專案管理｜廠商分析切片（商工資料、/tender/vendor、圖表 #4 #5、儀表板框架）", color: "#2563eb", light: "#dbeafe" },
+      Mars: { github: "marslinof24", role: "標案搜尋切片（電子採購網、DB Schema、統一清洗、/tender/search、圖表 #2 #3 #7）", color: "#ea580c", light: "#ffedd5" },
+      Tim: { github: "Nigmaa", role: "採購趨勢切片（g0v 介接、資料庫與雲端備援、/tender/trend、圖表 #1 #6）", color: "#16a34a", light: "#dcfce7" }
+    };
+
+    const STATUS_META = {
+      "超前": { cls: "ahead", color: "#0d9488", light: "#ccfbf1" },
+      "完成": { cls: "done", color: "#16a34a", light: "#dcfce7" },
+      "進行中": { cls: "doing", color: "#2563eb", light: "#dbeafe" },
+      "落後": { cls: "late", color: "#dc2626", light: "#fee2e2" },
+      "未開始": { cls: "todo", color: "#64748b", light: "#e2e8f0" }
+    };
+
+    const LIGHT_META = {
+      green: { label: "正常", color: "#16a34a", fill: "#dcfce7", bar: "#16a34a" },
+      yellow: { label: "注意", color: "#d97706", fill: "#fef3c7", bar: "#d97706" },
+      red: { label: "落後", color: "#dc2626", fill: "#fee2e2", bar: "#dc2626" },
+      gray: { label: "未開始", color: "#64748b", fill: "#e2e8f0", bar: "#94a3b8" }
+    };
+
+    let originalData = null;
+    let activeData = null;
+    let isSimulated = false;
+    let currentMode = "presentation";
+    let selectedPhaseDrill = null;
+    let selectedMember = "Kelly";
+    let personalPeriod = { preset: "AUTO", start: "", end: "" };
+    const personalNotes = { Kelly: "", Mars: "", Tim: "" };
+    const filters = { phase: "ALL", owner: "ALL", status: "ALL", keyword: "" };
+
+    /* ---------- 日期與計算工具 ---------- */
+    const parseDate = (s) => {
+      if (!s) return null;
+      const m = String(s).trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    };
+    const fmtISO = (d) => {
+      if (!d) return "";
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    };
+    const fmtMD = (s) => {
+      const d = parseDate(s);
+      return d ? `${d.getMonth() + 1}/${d.getDate()}` : "—";
+    };
+    const daysBetween = (a, b) => Math.round((b - a) / 86400000);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function plannedRatio(startStr, endStr, refDate) {
+      const s = parseDate(startStr);
+      const e = parseDate(endStr);
+      if (!s || !e) return 0;
+      const dur = Math.max(daysBetween(s, e) + 1, 1);
+      const elapsed = daysBetween(s, refDate) + 1;
+      return Math.max(0, Math.min(1, elapsed / dur));
+    }
+
+    function phaseRank(name) {
+      const idx = PHASE_ORDER.findIndex((p) => String(name || "").startsWith(p));
+      return idx >= 0 ? idx : 99;
+    }
+
+    function calcTaskStatus(t, todayDate) {
+      // 以週為單位之狀態判讀：截止日前不誤判落後，僅逾期未完成或手動標記才列為落後；提前完成或提前開工標為超前
+      const p = Number(t.progress_pct || 0);
+      const s = parseDate(t.start);
+      const e = parseDate(t.end);
+      if (p >= 100 || t.issue_state === "CLOSED") {
+        return (e && todayDate < e) ? "超前" : "完成";
+      }
+      if (t.manual_status === "落後") return "落後";
+      if (e && todayDate > e) return "落後";
+      if (s && todayDate < s) return p > 0 ? "超前" : "未開始";
+      if (t.manual_status === "超前") return "超前";
+      if ((s && todayDate >= s) || p > 0 || t.manual_status === "進行中") return "進行中";
+      return "未開始";
+    }
+
+    /* ---------- 從 tasks 統一重算 phases、meta 與 S 曲線（確保離線匯入與模擬試算 100% 一致） ---------- */
+    function recomputeDataset(raw) {
+      const data = JSON.parse(JSON.stringify(raw));
+      data.meta = data.meta || {};
+      const todayDate = parseDate(data.meta.today) || new Date();
+      data.meta.today = fmtISO(todayDate);
+
+      const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      const hasCustomEffort = tasks.some((t) => Number(t.effort_pd) > 0 && Number(t.effort_pd) !== 1);
+      if (!data.meta.weighting_mode) {
+        data.meta.weighting_mode = hasCustomEffort ? "effort_pd" : "equal";
+      }
+
+      tasks.forEach((t) => {
+        t.effort_pd = Number(t.effort_pd) > 0 ? Number(t.effort_pd) : 1.0;
+        t.progress_pct = Math.max(0, Math.min(100, Number(t.progress_pct || 0)));
+        t.phase = t.phase || "未分類";
+        t.owner_label = t.owner_label || (Array.isArray(t.assignees) && t.assignees.length ? (t.assignees.length >= 3 ? "全員" : t.assignees.join("／")) : "未指派");
+        t.status = calcTaskStatus(t, todayDate);
+      });
+
+      const validStarts = tasks.map((t) => parseDate(t.start)).filter(Boolean);
+      const validEnds = tasks.map((t) => parseDate(t.end)).filter(Boolean);
+      const bStart = parseDate(data.meta.baseline_start) || (validStarts.length ? new Date(Math.min(...validStarts)) : new Date(2026, 11, 1));
+      const bEnd = parseDate(data.meta.baseline_end) || (validEnds.length ? new Date(Math.max(...validEnds)) : new Date(2026, 11, 28));
+      data.meta.baseline_start = fmtISO(bStart);
+      data.meta.baseline_end = fmtISO(bEnd);
+      data.meta.weekly_capacity_pd = Number(data.meta.weekly_capacity_pd || 2.0);
+      data.meta.team_size = Number(data.meta.team_size || 3);
+
+      // 階段彙整
+      const groupMap = new Map();
+      tasks.forEach((t) => {
+        if (!groupMap.has(t.phase)) groupMap.set(t.phase, []);
+        groupMap.get(t.phase).push(t);
+      });
+
+      const phases = Array.from(groupMap.entries())
+        .sort((a, b) => phaseRank(a[0]) - phaseRank(b[0]) || a[0].localeCompare(b[0], "zh-Hant"))
+        .map(([name, grp], idx) => {
+          const starts = grp.map((t) => t.start).filter(Boolean).sort();
+          const ends = grp.map((t) => t.end).filter(Boolean).sort();
+          const totalEff = grp.reduce((s, t) => s + t.effort_pd, 0);
+          const earnedEff = grp.reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+          const plannedEff = grp.reduce((s, t) => s + t.effort_pd * plannedRatio(t.start, t.end, todayDate), 0);
+          const pct = totalEff > 0 ? Math.round((earnedEff / totalEff) * 1000) / 10 : 0;
+          const counts = { "超前": 0, "完成": 0, "進行中": 0, "落後": 0, "未開始": 0 };
+          grp.forEach((t) => { counts[t.status] = (counts[t.status] || 0) + 1; });
+          const lateList = grp.filter((t) => t.status === "落後").map((t) => t.wbs || `#${t.issue_number}`);
+          const delayNotes = grp.map((t) => t.delay_reason).filter(Boolean);
+
+          let risk_light = "green";
+          let risk_reason = "進度符合計畫";
+          if (counts["落後"] > 0) {
+            risk_light = "red";
+            risk_reason = `${counts["落後"]} 項落後（${lateList.slice(0, 4).join("、")}）`;
+          } else if (pct >= 100) {
+            risk_light = "green";
+            risk_reason = "階段任務已全部完成";
+          } else if (counts["未開始"] === grp.length) {
+            risk_light = "gray";
+            risk_reason = "尚未到達計畫開始日";
+          } else if (delayNotes.length > 0 || (plannedEff > 0 && earnedEff < plannedEff * 0.9)) {
+            risk_light = "yellow";
+            risk_reason = delayNotes[0] || "進度略低於計畫基準";
+          }
+
+          return {
+            name,
+            order: idx,
+            start: starts[0] || null,
+            end: ends[ends.length - 1] || null,
+            effort_pd: Math.round(totalEff * 100) / 100,
+            earned_pd: Math.round(earnedEff * 100) / 100,
+            planned_pd: Math.round(plannedEff * 100) / 100,
+            progress_pct: pct,
+            risk_light,
+            risk_reason,
+            task_count: grp.length,
+            status_counts: counts
+          };
+        });
+
+      const totalEff = tasks.reduce((s, t) => s + t.effort_pd, 0);
+      const earnedEff = tasks.reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+      const plannedEff = tasks.reduce((s, t) => s + t.effort_pd * plannedRatio(t.start, t.end, todayDate), 0);
+      const statusCounts = { "超前": 0, "完成": 0, "進行中": 0, "落後": 0, "未開始": 0 };
+      tasks.forEach((t) => { statusCounts[t.status] = (statusCounts[t.status] || 0) + 1; });
+
+      data.meta.total_effort_pd = Math.round(totalEff * 100) / 100;
+      data.meta.earned_effort_pd = Math.round(earnedEff * 100) / 100;
+      data.meta.planned_effort_pd = Math.round(plannedEff * 100) / 100;
+      data.meta.overall_progress_pct = totalEff > 0 ? Math.round((earnedEff / totalEff) * 1000) / 10 : 0;
+      data.meta.planned_progress_pct = totalEff > 0 ? Math.round((plannedEff / totalEff) * 1000) / 10 : 0;
+      data.meta.spi = plannedEff > 0 ? Math.round((earnedEff / plannedEff) * 100) / 100 : 1.0;
+      data.meta.status_counts = statusCounts;
+
+      // 每日 S 曲線
+      const curve = [];
+      for (let d = new Date(bStart); d <= bEnd; d.setDate(d.getDate() + 1)) {
+        const cur = new Date(d);
+        const pvD = tasks.reduce((s, t) => s + t.effort_pd * plannedRatio(t.start, t.end, cur), 0);
+        let evPct = null;
+        if (cur <= todayDate) {
+          let evD = 0;
+          tasks.forEach((t) => {
+            const s = parseDate(t.start);
+            const e = parseDate(t.end);
+            const p = t.progress_pct / 100;
+            if (fmtISO(cur) === fmtISO(todayDate)) {
+              evD += t.effort_pd * p;
+            } else if (p >= 1 && s && e && e <= todayDate) {
+              evD += t.effort_pd * plannedRatio(t.start, t.end, cur);
+            } else if (p > 0 && s && cur >= s) {
+              const el = Math.max(daysBetween(s, todayDate) + 1, 1);
+              evD += t.effort_pd * p * Math.min(1, (daysBetween(s, cur) + 1) / el);
+            }
+          });
+          evPct = totalEff > 0 ? Math.round((evD / totalEff) * 1000) / 10 : 0;
+        }
+        curve.push({
+          date: fmtISO(cur),
+          pv_pct: totalEff > 0 ? Math.round((pvD / totalEff) * 1000) / 10 : 0,
+          ev_pct: evPct
+        });
+      }
+
+      data.milestones = Array.isArray(data.milestones) && data.milestones.length ? data.milestones : FALLBACK_DATA.milestones;
+      data.risks = Array.isArray(data.risks) && data.risks.length ? data.risks : FALLBACK_DATA.risks;
+      data.phases = phases;
+      data.tasks = tasks;
+      data.curve = curve;
+      return data;
+    }
+
+    /* ---------- CSV / TSV 離線匯入解析 ---------- */
+    function parseDelimited(text) {
+      const cleaned = text.replace(/^\uFEFF/, "").trim();
+      const firstLine = cleaned.split(/\r?\n/)[0] || "";
+      const delim = firstLine.includes("\t") ? "\t" : ",";
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (inQuotes) {
+          if (ch === '"' && cleaned[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === delim) { row.push(cell.trim()); cell = ""; }
+          else if (ch === "\n" || ch === "\r") {
+            if (ch === "\r" && cleaned[i + 1] === "\n") i++;
+            row.push(cell.trim());
+            if (row.some(Boolean)) rows.push(row);
+            row = []; cell = "";
+          } else cell += ch;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); }
+      if (rows.length < 2) return [];
+      const headers = rows[0];
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h.trim()] = (r[idx] || "").trim(); });
+        return obj;
+      });
+    }
+
+    function pickCol(obj, names) {
+      for (const n of names) {
+        if (obj[n] !== undefined && obj[n] !== "") return obj[n];
+      }
+      return "";
+    }
+
+    function csvRowsToDataset(rows) {
+      const tasks = rows.map((r, idx) => {
+        const rawTitle = pickCol(r, ["工作", "工作項目", "標題", "Title", "title"]);
+        const wbsCol = pickCol(r, ["WBS", "編號", "wbs"]);
+        const m = !wbsCol ? rawTitle.match(/^(\d+(?:\.\d+)*(?:[a-z]|–\d+(?:\.\d+)*)?)\s+(.+)$/) : null;
+        const wbs = wbsCol || (m ? m[1] : "");
+        const title = m ? m[2] : rawTitle;
+        const owner = pickCol(r, ["負責人", "Assignees", "Owner", "owner"]) || "未指派";
+        const statusRaw = pickCol(r, ["狀態", "Status", "status"]);
+        const progRaw = pickCol(r, ["進度", "進度%", "Progress", "Progress (%)"]).replace("%", "");
+        const effRaw = pickCol(r, ["預估人天", "人天", "Effort", "Effort (PD)"]);
+        const statusMap = { Done: "完成", "已完成": "完成", "完成": "完成", "In Progress": "進行中", "進行中": "進行中", Delayed: "落後", "落後": "落後", Todo: "未開始", "規劃中": "未開始", "未開始": "未開始" };
+        const st = statusMap[statusRaw] || statusRaw;
+        let pct = progRaw !== "" && !Number.isNaN(Number(progRaw)) ? Number(progRaw) : (st === "完成" ? 100 : st === "進行中" ? 50 : st === "落後" ? 25 : 0);
+        if (pct > 0 && pct <= 1 && progRaw.includes(".")) pct = pct * 100;
+        const start = pickCol(r, ["計畫開始", "開始日期", "開始", "Start Date", "Start"]);
+        const end = pickCol(r, ["計畫結束", "預計完成日", "結束日期", "結束", "Target Date", "End Date", "End"]);
+        const phase = pickCol(r, ["階段", "Phase", "phase"]) || "未分類";
+        const delay = pickCol(r, ["延期原因", "備註", "Delay Reason", "Note"]);
+        return {
+          issue_number: idx + 1,
+          wbs,
+          title: title || `任務 ${idx + 1}`,
+          url: pickCol(r, ["URL", "url", "連結"]),
+          phase,
+          assignees: owner === "全員" ? ["Kelly", "Mars", "Tim"] : owner.split(/[,、／/]+/).map((s) => s.trim()).filter(Boolean),
+          owner_label: owner,
+          start: fmtISO(parseDate(start)),
+          end: fmtISO(parseDate(end)),
+          effort_pd: effRaw && Number(effRaw) > 0 ? Number(effRaw) : 1.0,
+          progress_pct: pct,
+          manual_status: st,
+          delay_reason: delay,
+          issue_state: st === "完成" ? "CLOSED" : "OPEN"
+        };
+      });
+      return recomputeDataset({
+        meta: {
+          project_title: "匯入之專案進度資料",
+          generated_at: new Date().toISOString(),
+          today: fmtISO(new Date()),
+          weighting_mode: tasks.some((t) => t.effort_pd !== 1) ? "effort_pd" : "equal"
+        },
+        milestones: FALLBACK_DATA.milestones,
+        tasks
+      });
+    }
+
+    /* ---------- 繪製簡報模式 Slide 1：KPI ＋ SVG 階段甘特圖（含 M0–M5） ---------- */
+    function renderPresentation() {
+      const { meta, phases, milestones, tasks, curve } = activeData;
+      const weightText = meta.weighting_mode === "effort_pd" ? "人天加權" : "等權平均";
+      const unitLabel = meta.weighting_mode === "effort_pd" ? "人天" : "項";
+
+      document.getElementById("navTitle").textContent = `${meta.project_title}｜專案進度儀表板`;
+      document.getElementById("s1Title").textContent = `${meta.project_title}｜階段進度總覽`;
+
+      const syncTime = (meta.generated_at || "").replace("T", " ").slice(0, 16);
+      const metaHtml = `
+        排程區間：<b>${meta.baseline_start} – ${meta.baseline_end}</b><br />
+        基準日：<b>${meta.today}</b> ｜ 權重：<b>${weightText}</b> ｜ 更新：${esc(syncTime)}
+      `;
+      document.getElementById("s1Meta").innerHTML = metaHtml;
+      document.getElementById("s2Meta").innerHTML = metaHtml;
+      document.getElementById("curveModeHint").textContent = `${weightText} · 總計 ${meta.total_effort_pd} ${unitLabel}`;
+
+      // 5 格 KPI
+      const spi = meta.spi;
+      const spiState = spi >= 0.95
+        ? { cls: "green", pill: "done", txt: "正常" }
+        : (spi >= 0.8 ? { cls: "amber", pill: "warn", txt: "注意" } : { cls: "red", pill: "late", txt: "落後" });
+      const remainDays = Math.max(0, daysBetween(parseDate(meta.today), parseDate(meta.baseline_end)));
+      const sc = meta.status_counts || {};
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card blue">
+          <div class="kpi-label">整體完成率（EV）</div>
+          <div class="kpi-value" style="color:var(--blue)">${meta.overall_progress_pct.toFixed(1)}%</div>
+          <div class="kpi-sub">${meta.earned_effort_pd} / ${meta.total_effort_pd} ${unitLabel}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">計畫進度（PV）</div>
+          <div class="kpi-value">${meta.planned_progress_pct.toFixed(1)}%</div>
+          <div class="kpi-sub">應完成 ${meta.planned_effort_pd} · 剩餘 ${(meta.total_effort_pd - meta.earned_effort_pd).toFixed(1)} ${unitLabel}</div>
+        </div>
+        <div class="kpi-card ${spiState.cls}">
+          <div class="kpi-label">進度績效（SPI）</div>
+          <div class="kpi-value">${spi.toFixed(2)} <span class="pill ${spiState.pill}">${spiState.txt}</span></div>
+          <div class="kpi-sub">EV ÷ PV（基準 ≥ 0.95）</div>
+        </div>
+        <div class="kpi-card ${(sc["落後"] || 0) > 0 ? "red" : "green"}">
+          <div class="kpi-label">任務狀態（共 ${tasks.length} 項）</div>
+          <div class="status-mini-row">
+            ${(sc["超前"] || 0) > 0 ? `<span class="pill ahead">超前 ${sc["超前"]}</span>` : ""}
+            <span class="pill done">完成 ${sc["完成"] || 0}</span>
+            <span class="pill doing">進行中 ${sc["進行中"] || 0}</span>
+            <span class="pill late">落後 ${sc["落後"] || 0}</span>
+            <span class="pill todo">未開始 ${sc["未開始"] || 0}</span>
+          </div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">距驗收日（${fmtMD(meta.baseline_end)}）</div>
+          <div class="kpi-value" style="color:var(--amber)">${remainDays} <span style="font-size:13px;font-weight:600;color:var(--text-muted)">天</span></div>
+          <div class="kpi-sub">M5 最終交付</div>
+        </div>
+      `;
+
+      renderPhaseGanttSVG(phases, milestones, meta, unitLabel);
+      renderPhaseCards(phases, unitLabel);
+      renderSCurveSVG(curve, meta);
+      renderRiskMatrixSVG(activeData.risks);
+      renderRiskTable(tasks, activeData.risks);
+      renderDrilldown();
+    }
+
+    function renderPhaseGanttSVG(phases, milestones, meta, unitLabel) {
+      const bStart = parseDate(meta.baseline_start);
+      const bEnd = parseDate(meta.baseline_end);
+      const todayD = parseDate(meta.today);
+      const totalDays = Math.max(daysBetween(bStart, bEnd) + 1, 1);
+
+      const leftW = 228;
+      const rightW = 148;
+      const chartW = 860;
+      const W = leftW + chartW + rightW;
+      const topY = 92;
+      const rowH = 54;
+      const H = topY + Math.max(phases.length, 1) * rowH + 26;
+      const dayW = chartW / totalDays;
+      const xOf = (d) => leftW + daysBetween(bStart, d) * dayW;
+
+      const svg = [];
+      svg.push(`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei, PingFang TC, sans-serif">`);
+
+      // 週末背景與直格線
+      for (let i = 0; i < totalDays; i++) {
+        const d = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() + i);
+        const x = leftW + i * dayW;
+        if (d.getDay() === 0 || d.getDay() === 6) {
+          svg.push(`<rect x="${x.toFixed(1)}" y="${topY - 22}" width="${dayW.toFixed(1)}" height="${H - topY + 6}" fill="#f1f5f9"/>`);
+        }
+        // 每週分隔線與 W1-W4 標題
+        if (i % 7 === 0) {
+          const wkEnd = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() + Math.min(i + 6, totalDays - 1));
+          const spanDays = Math.min(7, totalDays - i);
+          const wkNum = Math.floor(i / 7) + 1;
+          svg.push(`<rect x="${x.toFixed(1)}" y="4" width="${(spanDays * dayW - 2).toFixed(1)}" height="22" rx="4" fill="#1e293b"/>`);
+          svg.push(`<text x="${(x + spanDays * dayW / 2).toFixed(1)}" y="19" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">W${wkNum}（${d.getMonth() + 1}/${d.getDate()}–${wkEnd.getMonth() + 1}/${wkEnd.getDate()}）</text>`);
+          if (i > 0) {
+            svg.push(`<line x1="${x.toFixed(1)}" y1="28" x2="${x.toFixed(1)}" y2="${H - 16}" stroke="#cbd5e1" stroke-width="1"/>`);
+          }
+        }
+        // 日期數字（隔日或每日小字）
+        const isToday = fmtISO(d) === meta.today;
+        if (isToday) {
+          svg.push(`<rect x="${(x + 1).toFixed(1)}" y="29" width="${(dayW - 2).toFixed(1)}" height="16" rx="3" fill="#dc2626"/>`);
+        }
+        svg.push(`<text x="${(x + dayW / 2).toFixed(1)}" y="41" text-anchor="middle" fill="${isToday ? "#fff" : (d.getDay() === 0 || d.getDay() === 6 ? "#94a3b8" : "#475569")}" font-size="9.5" font-weight="${isToday ? "700" : "500"}">${d.getDate()}</text>`);
+      }
+
+      // 里程碑專列（M0–M5）
+      svg.push(`<text x="${leftW - 12}" y="70" text-anchor="end" fill="#b45309" font-size="11.5" font-weight="700">關鍵里程碑</text>`);
+      svg.push(`<line x1="0" y1="${topY - 6}" x2="${W}" y2="${topY - 6}" stroke="#cbd5e1" stroke-width="1"/>`);
+
+      milestones.forEach((m, idx) => {
+        const md = parseDate(m.date);
+        if (!md || md < bStart || md > bEnd) return;
+        const mx = xOf(md) + dayW * 0.85;
+        const anchor = mx > leftW + chartW - 55 ? "end" : (mx < leftW + 45 ? "start" : "middle");
+        const labelY = idx % 2 === 0 ? 58 : 79;
+        svg.push(`<line x1="${mx.toFixed(1)}" y1="68" x2="${mx.toFixed(1)}" y2="${H - 16}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.8"/>`);
+        svg.push(`<polygon points="${mx.toFixed(1)},61 ${(mx + 6).toFixed(1)},67 ${mx.toFixed(1)},73 ${(mx - 6).toFixed(1)},67" fill="#d97706" stroke="#fff" stroke-width="1.2"/>`);
+        svg.push(`<text x="${mx.toFixed(1)}" y="${labelY}" text-anchor="${anchor}" fill="#92400e" font-size="10.2" font-weight="700">${esc(m.name)} (${fmtMD(m.date)})</text>`);
+      });
+
+      // 階段長條
+      phases.forEach((ph, idx) => {
+        const y = topY + idx * rowH;
+        const cy = y + rowH / 2;
+        const isInProgressNormal = ph.risk_light === "green" && ph.progress_pct < 100;
+        const lm = isInProgressNormal
+          ? { color: "#2563eb", fill: "#dbeafe", bar: "#2563eb" }
+          : (LIGHT_META[ph.risk_light] || LIGHT_META.gray);
+        const isSelected = selectedPhaseDrill === ph.name;
+
+        svg.push(`<g class="phase-row" data-phase="${esc(ph.name)}" style="cursor:pointer;">`);
+        svg.push(`<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${isSelected ? "#eff6ff" : (idx % 2 === 0 ? "#ffffff" : "#f8fafc")}" />`);
+        svg.push(`<line x1="0" y1="${y + rowH}" x2="${W}" y2="${y + rowH}" stroke="#e2e8f0" stroke-width="1"/>`);
+
+        // 左側階段標籤＋人天
+        svg.push(`<rect x="6" y="${y + 8}" width="5" height="${rowH - 16}" rx="2.5" fill="${lm.color}"/>`);
+        svg.push(`<text x="18" y="${cy - 4}" fill="#0f172a" font-size="12.5" font-weight="700">${esc(ph.name)}</text>`);
+        svg.push(`<text x="18" y="${cy + 13}" fill="#64748b" font-size="10.8">${ph.task_count} 項任務 · ${ph.effort_pd} ${unitLabel}（${fmtMD(ph.start)}–${fmtMD(ph.end)}）</text>`);
+
+        // 甘特條
+        const s = parseDate(ph.start);
+        const e = parseDate(ph.end);
+        if (s && e) {
+          const clampedS = s < bStart ? bStart : s;
+          const clampedE = e > bEnd ? bEnd : e;
+          const bx = xOf(clampedS) + 2;
+          const bw = Math.max((daysBetween(clampedS, clampedE) + 1) * dayW - 4, 14);
+          const barY = cy - 15;
+          const barH = 30;
+          const fillW = Math.max(0, (bw * ph.progress_pct) / 100);
+
+          svg.push(`<rect x="${bx.toFixed(1)}" y="${barY}" width="${bw.toFixed(1)}" height="${barH}" rx="7" fill="${lm.fill}" stroke="${lm.color}" stroke-width="${ph.risk_light === "red" ? "2" : "1.4"}"/>`);
+          if (fillW > 2) {
+            svg.push(`<rect x="${bx.toFixed(1)}" y="${barY}" width="${fillW.toFixed(1)}" height="${barH}" rx="7" fill="${lm.bar}"/>`);
+          }
+          const pctColor = ph.progress_pct >= 45 ? "#ffffff" : lm.color;
+          const pctX = ph.progress_pct >= 45 ? bx + fillW / 2 : bx + bw / 2;
+          svg.push(`<text x="${pctX.toFixed(1)}" y="${cy + 4.5}" text-anchor="middle" fill="${pctColor}" font-size="12" font-weight="800">${ph.progress_pct.toFixed(0)}%</text>`);
+        }
+
+        // 右側狀態徽章
+        const rx = leftW + chartW + 10;
+        svg.push(`<rect x="${rx}" y="${cy - 13}" width="${rightW - 18}" height="26" rx="13" fill="${lm.fill}" stroke="${lm.color}" stroke-width="1"/>`);
+        const rightTxt = ph.status_counts["落後"] > 0
+          ? `落後 ${ph.status_counts["落後"]} 項`
+          : (ph.progress_pct >= 100 ? "已完成" : (ph.risk_light === "gray" ? "未開始" : (ph.risk_light === "yellow" ? "注意" : "進行中")));
+        svg.push(`<text x="${rx + (rightW - 18) / 2}" y="${cy + 4}" text-anchor="middle" fill="${lm.color}" font-size="11" font-weight="700">${rightTxt}</text>`);
+        svg.push(`</g>`);
+      });
+
+      // 今日紅線
+      if (todayD >= bStart && todayD <= bEnd) {
+        const tx = xOf(todayD) + dayW / 2;
+        svg.push(`<line x1="${tx.toFixed(1)}" y1="45" x2="${tx.toFixed(1)}" y2="${H - 14}" stroke="#dc2626" stroke-width="2"/>`);
+        svg.push(`<text x="${(tx + 4).toFixed(1)}" y="${H - 3}" fill="#dc2626" font-size="10.5" font-weight="700">今天 ${fmtMD(meta.today)}</text>`);
+      }
+
+      svg.push(`</svg>`);
+      const wrap = document.getElementById("ganttSvgWrap");
+      wrap.innerHTML = svg.join("");
+      wrap.querySelectorAll(".phase-row").forEach((el) => {
+        el.addEventListener("click", () => {
+          const phName = el.getAttribute("data-phase");
+          selectedPhaseDrill = selectedPhaseDrill === phName ? null : phName;
+          renderPhaseGanttSVG(activeData.phases, activeData.milestones, activeData.meta, unitLabel);
+          renderDrilldown();
+        });
+      });
+    }
+
+    function renderDrilldown() {
+      const box = document.getElementById("drilldownBox");
+      if (!selectedPhaseDrill) {
+        box.classList.remove("open");
+        return;
+      }
+      const list = activeData.tasks.filter((t) => t.phase === selectedPhaseDrill);
+      document.getElementById("drilldownTitle").textContent = `階段細項展開：${selectedPhaseDrill}（共 ${list.length} 項）`;
+      document.getElementById("drilldownTable").innerHTML = `
+        <table>
+          <thead><tr><th>WBS</th><th>任務</th><th>負責人</th><th>期間</th><th>人天</th><th>進度</th><th>狀態</th><th>說明</th></tr></thead>
+          <tbody>
+            ${list.map((t) => {
+              const sm = STATUS_META[t.status] || STATUS_META["未開始"];
+              return `<tr>
+                <td><b>${esc(t.wbs || "—")}</b></td>
+                <td>${t.url ? `<a class="issue-link" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
+                <td>${esc(t.owner_label)}</td>
+                <td>${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+                <td>${t.effort_pd}</td>
+                <td><b>${t.progress_pct}%</b></td>
+                <td><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
+                <td style="color:var(--text-muted)">${esc(t.delay_reason || t.note || "—")}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+      box.classList.add("open");
+    }
+
+    function renderPhaseCards(phases, unitLabel) {
+      document.getElementById("phaseCards").innerHTML = phases.map((ph) => {
+        const isInProgressNormal = ph.risk_light === "green" && ph.progress_pct < 100;
+        const lm = isInProgressNormal
+          ? { label: "進行中", color: "#2563eb", fill: "#dbeafe", bar: "#2563eb" }
+          : (LIGHT_META[ph.risk_light] || LIGHT_META.gray);
+        const badgeLabel = ph.progress_pct >= 100 ? "完成" : lm.label;
+        const badgeStyle = isInProgressNormal ? `style="background:#dbeafe;color:#1d4ed8;"` : "";
+        return `
+          <div class="phase-card light-${ph.risk_light}">
+            <div class="phase-card-top">
+              <span class="phase-card-name">${esc(ph.name)}</span>
+              <span class="light-badge ${ph.risk_light}" ${badgeStyle}>${badgeLabel}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${ph.progress_pct}%;background:${lm.bar};"></div>
+            </div>
+            <div class="phase-card-meta">
+              <span><b>${ph.progress_pct.toFixed(1)}%</b>（${ph.earned_pd} / ${ph.effort_pd} ${unitLabel}）</span>
+              <span>${fmtMD(ph.start)} – ${fmtMD(ph.end)}</span>
+            </div>
+            <div class="phase-card-reason">${esc(ph.risk_reason)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSCurveSVG(curve, meta) {
+      const W = 560, H = 230, padL = 42, padR = 16, padT = 18, padB = 30;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const n = Math.max(curve.length - 1, 1);
+      const x = (i) => padL + (i / n) * cw;
+      const y = (pct) => padT + ch - (Math.max(0, Math.min(100, pct)) / 100) * ch;
+
+      const pvPts = curve.map((c, i) => `${x(i).toFixed(1)},${y(c.pv_pct).toFixed(1)}`).join(" ");
+      const evArr = curve.map((c, i) => ({ ...c, i })).filter((c) => c.ev_pct !== null && c.ev_pct !== undefined);
+      const evPts = evArr.map((c) => `${x(c.i).toFixed(1)},${y(c.ev_pct).toFixed(1)}`).join(" ");
+      const lastEv = evArr[evArr.length - 1];
+
+      const svg = [`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei, sans-serif">`];
+      [0, 25, 50, 75, 100].forEach((v) => {
+        const yv = y(v);
+        svg.push(`<line x1="${padL}" y1="${yv.toFixed(1)}" x2="${W - padR}" y2="${yv.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`);
+        svg.push(`<text x="${padL - 6}" y="${(yv + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10">${v}%</text>`);
+      });
+
+      // X 軸每週刻度
+      curve.forEach((c, i) => {
+        if (i === 0 || i === curve.length - 1 || i % 7 === 6) {
+          svg.push(`<text x="${x(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="10">${fmtMD(c.date)}</text>`);
+        }
+      });
+
+      svg.push(`<polyline fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5,4" points="${pvPts}"/>`);
+      if (evPts) {
+        svg.push(`<polyline fill="none" stroke="#2563eb" stroke-width="2.8" points="${evPts}"/>`);
+      }
+      if (lastEv) {
+        const lx = x(lastEv.i), lyEv = y(lastEv.ev_pct), lyPv = y(lastEv.pv_pct);
+        svg.push(`<line x1="${lx.toFixed(1)}" y1="${padT}" x2="${lx.toFixed(1)}" y2="${padT + ch}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3,2"/>`);
+        svg.push(`<circle cx="${lx.toFixed(1)}" cy="${lyEv.toFixed(1)}" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>`);
+        svg.push(`<text x="${(lx + 7).toFixed(1)}" y="${Math.max(padT + 12, lyEv - 6).toFixed(1)}" fill="#2563eb" font-size="10.5" font-weight="700">實際 ${lastEv.ev_pct}%</text>`);
+        svg.push(`<text x="${(lx + 7).toFixed(1)}" y="${Math.min(padT + ch - 4, lyPv + 14).toFixed(1)}" fill="#64748b" font-size="10">預計 ${lastEv.pv_pct}%</text>`);
+      }
+
+      svg.push(`<rect x="${padL + 8}" y="${padT + 4}" width="175" height="24" rx="5" fill="#f8fafc" stroke="#cbd5e1"/>`);
+      svg.push(`<text x="${padL + 16}" y="${padT + 20}" fill="#0f172a" font-size="11" font-weight="700">SPI（${fmtMD(meta.today)}）= ${meta.spi.toFixed(2)}</text>`);
+      svg.push(`</svg>`);
+      document.getElementById("curveSvgWrap").innerHTML = svg.join("");
+    }
+
+    function renderRiskMatrixSVG(risks) {
+      const W = 310, H = 228, padL = 44, padR = 12, padT = 12, padB = 34;
+      const gridW = W - padL - padR, gridH = H - padT - padB;
+      const cellW = gridW / 5, cellH = gridH / 5;
+      const svg = [`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei, sans-serif">`];
+
+      // 5×5 格子（X=影響度 1..5, Y=可能性 5..1）
+      for (let l = 1; l <= 5; l++) {
+        for (let im = 1; im <= 5; im++) {
+          const score = l * im;
+          const fill = score >= 15 ? "#fecaca" : (score >= 8 ? "#fef3c7" : "#dcfce7");
+          const cx = padL + (im - 1) * cellW;
+          const cy = padT + (5 - l) * cellH;
+          svg.push(`<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="${cellW.toFixed(1)}" height="${cellH.toFixed(1)}" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/>`);
+          svg.push(`<text x="${(cx + cellW - 4).toFixed(1)}" y="${(cy + cellH - 4).toFixed(1)}" text-anchor="end" fill="#64748b" opacity="0.55" font-size="8.5">${score}</text>`);
+        }
+      }
+
+      // 座標刻度與軸名
+      for (let k = 1; k <= 5; k++) {
+        svg.push(`<text x="${(padL + (k - 0.5) * cellW).toFixed(1)}" y="${(padT + gridH + 14).toFixed(1)}" text-anchor="middle" fill="#475569" font-size="10">${k}</text>`);
+        svg.push(`<text x="${(padL - 8).toFixed(1)}" y="${(padT + (5.5 - k) * cellH + 3.5).toFixed(1)}" text-anchor="end" fill="#475569" font-size="10">${k}</text>`);
+      }
+      svg.push(`<text x="${(padL + gridW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#1e293b" font-size="10.5" font-weight="700">影響度（1–5）</text>`);
+      svg.push(`<text x="13" y="${(padT + gridH / 2).toFixed(1)}" text-anchor="middle" fill="#1e293b" font-size="10.5" font-weight="700" transform="rotate(-90 13 ${(padT + gridH / 2).toFixed(1)})">可能性（1–5）</text>`);
+
+      // 同格多個風險自動微移避免重疊
+      const byCell = new Map();
+      (risks || []).forEach((r) => {
+        const key = `${r.impact}-${r.likelihood}`;
+        if (!byCell.has(key)) byCell.set(key, []);
+        byCell.get(key).push(r);
+      });
+
+      byCell.forEach((list) => {
+        list.forEach((r, idx) => {
+          const score = r.likelihood * r.impact;
+          const bg = score >= 15 ? "#dc2626" : (score >= 8 ? "#d97706" : "#16a34a");
+          const dx = list.length > 1 ? (idx - (list.length - 1) / 2) * 18 : 0;
+          const px = padL + (r.impact - 0.5) * cellW + dx;
+          const py = padT + (5 - r.likelihood + 0.5) * cellH;
+          svg.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="${bg}" stroke="#ffffff" stroke-width="1.8"><title>${esc(r.id)} ${esc(r.title)}（${score}分）</title></circle>`);
+          svg.push(`<text x="${px.toFixed(1)}" y="${(py + 3.8).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">${esc(r.id)}</text>`);
+        });
+      });
+
+      svg.push(`</svg>`);
+      document.getElementById("riskMatrixWrap").innerHTML = svg.join("");
+    }
+
+    function renderRiskTable(tasks, risks) {
+      const lateTasks = tasks.filter((t) => t.status === "落後" || t.delay_reason);
+      const wrap = document.getElementById("riskTableWrap");
+      const lateBanner = lateTasks.length
+        ? `<div style="margin-bottom:6px;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:700;">落後／延期任務：${lateTasks.map((t) => `${esc(t.wbs)} ${esc(t.title)}（${esc(t.owner_label)}）`).join("、")}</div>`
+        : "";
+      wrap.innerHTML = `
+        ${lateBanner}
+        <table style="font-size:11.5px;">
+          <thead>
+            <tr>
+              <th style="width:36px;padding:5px 6px;">編號</th>
+              <th style="padding:5px 6px;">風險項目與應變方案（Plan B）</th>
+              <th style="width:42px;padding:5px 4px;text-align:center;">等級</th>
+              <th style="width:58px;padding:5px 6px;">負責／時點</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(risks || []).map((r) => {
+              const score = r.likelihood * r.impact;
+              const cls = score >= 15 ? "late" : (score >= 8 ? "warn" : "done");
+              return `<tr>
+                <td style="padding:5px 6px;"><b>${esc(r.id)}</b></td>
+                <td style="padding:5px 6px;">
+                  <div style="font-weight:700;color:var(--navy);">${esc(r.title)}</div>
+                  <div style="font-size:10.5px;color:var(--text-muted);">${esc(r.plan_b)}</div>
+                </td>
+                <td style="padding:5px 4px;text-align:center;"><span class="pill ${cls}">${score}</span></td>
+                <td style="padding:5px 6px;font-size:10.5px;color:#475569;white-space:nowrap;"><b>${esc(r.owner)}</b><br/>${esc(r.decision_date)}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    /* ---------- 繪製內部模式：成員人天負荷 ＋ 篩選 ＋ 細項表 ---------- */
+    function renderInternal() {
+      const { meta, phases, tasks } = activeData;
+      const capPerPerson = meta.weekly_capacity_pd * Math.max(1, Math.round((daysBetween(parseDate(meta.baseline_start), parseDate(meta.baseline_end)) + 1) / 7));
+
+      // 成員負荷卡片（Kelly / Mars / Tim）
+      const members = ["Kelly", "Mars", "Tim"];
+      const sharedTotal = tasks.filter((t) => t.owner_label === "全員").reduce((s, t) => s + t.effort_pd, 0);
+      const sharedEarned = tasks.filter((t) => t.owner_label === "全員").reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+
+      document.getElementById("workloadGrid").innerHTML = members.map((m) => {
+        const solo = tasks.filter((t) => t.owner_label === m);
+        const soloPd = solo.reduce((s, t) => s + t.effort_pd, 0);
+        const soloEarned = solo.reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+        const totalPd = soloPd + sharedTotal / members.length;
+        const earnedPd = soloEarned + sharedEarned / members.length;
+        const remainPd = Math.max(0, totalPd - earnedPd);
+        const loadPct = capPerPerson > 0 ? Math.round((totalPd / capPerPerson) * 100) : 0;
+        const donePct = totalPd > 0 ? Math.round((earnedPd / totalPd) * 100) : 0;
+        const lateCount = solo.filter((t) => t.status === "落後").length;
+
+        return `
+          <div class="workload-card">
+            <div class="workload-top">
+              <span class="owner-name" style="color:${OWNER_COLORS[m] || "#0f172a"}">${m}</span>
+              <span class="load-pct ${loadPct > 100 ? "over" : "ok"}">負荷 ${loadPct}%（${totalPd.toFixed(1)} / ${capPerPerson.toFixed(1)} 人天）</span>
+            </div>
+            <div class="progress-track" style="margin-bottom:6px;">
+              <div class="progress-fill" style="width:${donePct}%;background:${OWNER_COLORS[m] || "#2563eb"};"></div>
+            </div>
+            <div class="phase-card-meta">
+              <span>完成度 <b>${donePct}%</b>（剩餘 ${remainPd.toFixed(1)} 人天）</span>
+              <span>${lateCount > 0 ? `<b style="color:var(--red)">落後 ${lateCount} 項</b>` : "無落後項"}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // 更新階段下拉選單
+      const sel = document.getElementById("filterPhase");
+      const prevVal = filters.phase;
+      sel.innerHTML = `<option value="ALL">全部階段</option>` + phases.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+      sel.value = phases.some((p) => p.name === prevVal) ? prevVal : "ALL";
+      filters.phase = sel.value;
+
+      // 負責人與狀態按鈕
+      const owners = ["ALL", "Kelly", "Mars", "Tim", "全員"];
+      const ownerGrp = document.getElementById("ownerFilterGroup");
+      ownerGrp.innerHTML = `<span class="filter-label">負責人</span>` + owners.map((o) =>
+        `<button class="chip-btn ${filters.owner === o ? "active" : ""}" data-owner="${o}" type="button">${o === "ALL" ? "全部" : o}</button>`
+      ).join("");
+      ownerGrp.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        filters.owner = b.dataset.owner;
+        renderInternal();
+      }));
+
+      const statuses = ["ALL", "超前", "完成", "進行中", "落後", "未開始"];
+      const stGrp = document.getElementById("statusFilterGroup");
+      stGrp.innerHTML = `<span class="filter-label">狀態</span>` + statuses.map((s) =>
+        `<button class="chip-btn ${filters.status === s ? "active" : ""}" data-status="${s}" type="button">${s === "ALL" ? "全部" : s}</button>`
+      ).join("");
+      stGrp.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        filters.status = b.dataset.status;
+        renderInternal();
+      }));
+
+      // 執行篩選
+      const kw = filters.keyword.trim().toLowerCase();
+      const filtered = tasks.filter((t) => {
+        if (filters.phase !== "ALL" && t.phase !== filters.phase) return false;
+        if (filters.owner !== "ALL" && t.owner_label !== filters.owner) return false;
+        if (filters.status !== "ALL" && t.status !== filters.status) return false;
+        if (kw && !`${t.wbs} ${t.title} ${t.phase} ${t.owner_label} ${t.delay_reason || ""} ${t.note || ""}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+
+      const fEff = filtered.reduce((s, t) => s + t.effort_pd, 0);
+      const fEarned = filtered.reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+      const fPct = fEff > 0 ? ((fEarned / fEff) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("internalSummary").innerHTML = `
+        <span>顯示 <b>${filtered.length}</b> / ${tasks.length} 項任務</span>
+        <span>篩選小計：<b>${fEarned.toFixed(2)} / ${fEff.toFixed(1)} 人天（加權完成率 ${fPct}%）</b></span>
+      `;
+
+      const tbody = document.getElementById("internalTbody");
+      tbody.innerHTML = filtered.map((t) => {
+        const sm = STATUS_META[t.status] || STATUS_META["未開始"];
+        const idx = tasks.indexOf(t);
+        const ownerColor = OWNER_COLORS[t.owner_label] || "#334155";
+        return `
+          <tr>
+            <td><b>${esc(t.wbs || "—")}</b></td>
+            <td style="color:var(--text-muted);font-size:12px;">${esc(t.phase)}</td>
+            <td>${t.url ? `<a class="issue-link" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
+            <td><b style="color:${ownerColor}">${esc(t.owner_label)}</b></td>
+            <td style="white-space:nowrap;">${fmtMD(t.start)} – ${fmtMD(t.end)}</td>
+            <td style="text-align:center;">${t.effort_pd}</td>
+            <td style="white-space:nowrap;">
+              <span class="inline-bar"><span style="width:${t.progress_pct}%;background:${sm.color};"></span></span>
+              <input class="progress-input" type="number" min="0" max="100" step="5" value="${t.progress_pct}" data-idx="${idx}" aria-label="${esc(t.title)} 完成進度" />%
+            </td>
+            <td style="text-align:center;"><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
+            <td style="color:var(--text-muted);font-size:12px;">${esc(t.delay_reason || t.note || "—")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".progress-input").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const i = Number(inp.dataset.idx);
+          const v = Math.max(0, Math.min(100, Number(inp.value) || 0));
+          activeData.tasks[i].progress_pct = v;
+          if (v < 100 && activeData.tasks[i].issue_state === "CLOSED") {
+            activeData.tasks[i].issue_state = "OPEN";
+          }
+          activeData = recomputeDataset(activeData);
+          isSimulated = true;
+          document.getElementById("simBanner").classList.add("visible");
+          renderAll();
+        });
+      });
+    }
+
+    /* ---------- 繪製個人進度回報（A4 直向列印，支援週別與自訂區間篩選） ---------- */
+    function getPersonalWeeks(meta) {
+      const bStart = parseDate(meta.baseline_start);
+      const bEnd = parseDate(meta.baseline_end);
+      const weeks = [];
+      let cur = new Date(bStart);
+      let idx = 1;
+      while (cur <= bEnd && idx <= 8) {
+        const ws = new Date(cur);
+        const we = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 6);
+        const clampedWe = we > bEnd ? new Date(bEnd) : we;
+        weeks.push({
+          key: `W${idx}`,
+          label: `W${idx}（${ws.getMonth() + 1}/${ws.getDate()}–${clampedWe.getMonth() + 1}/${clampedWe.getDate()}）`,
+          ws,
+          we: clampedWe
+        });
+        cur.setDate(cur.getDate() + 7);
+        idx++;
+      }
+      return weeks;
+    }
+
+    function resolvePersonalWindow(meta) {
+      const bStart = parseDate(meta.baseline_start);
+      const bEnd = parseDate(meta.baseline_end);
+      const todayD = parseDate(meta.today);
+      const weeks = getPersonalWeeks(meta);
+      const autoWi = Math.max(0, Math.min(weeks.length - 1, Math.floor(daysBetween(bStart, todayD) / 7)));
+
+      if (personalPeriod.preset === "ALL") {
+        return { weeks, wi: -1, ws: bStart, we: bEnd, label: `全期（${fmtMD(meta.baseline_start)}–${fmtMD(meta.baseline_end)}）`, refDate: todayD, isAll: true };
+      }
+      if (personalPeriod.preset === "CUSTOM" && personalPeriod.start && personalPeriod.end) {
+        let cs = parseDate(personalPeriod.start);
+        let ce = parseDate(personalPeriod.end);
+        if (cs && ce) {
+          if (cs > ce) { const tmp = cs; cs = ce; ce = tmp; }
+          const refD = (todayD >= cs && todayD <= ce) ? todayD : ce;
+          return { weeks, wi: -1, ws: cs, we: ce, label: `自訂（${fmtMD(fmtISO(cs))}–${fmtMD(fmtISO(ce))}）`, refDate: refD, isAll: false };
+        }
+      }
+      let wi = autoWi;
+      if (personalPeriod.preset !== "AUTO") {
+        const found = weeks.findIndex((w) => w.key === personalPeriod.preset);
+        if (found >= 0) wi = found;
+      }
+      const w = weeks[wi];
+      const refD = (todayD >= w.ws && todayD <= w.we) ? todayD : (todayD < w.ws ? todayD : w.we);
+      return { weeks, wi, ws: w.ws, we: w.we, label: w.label, refDate: refD, isAll: false };
+    }
+
+    function renderPersonalGanttSVG(mine, milestones, meta, theme, win) {
+      const bStart = parseDate(meta.baseline_start);
+      const bEnd = parseDate(meta.baseline_end);
+      const todayD = parseDate(meta.today);
+      const totalDays = Math.max(daysBetween(bStart, bEnd) + 1, 1);
+      const leftW = 225, cw = 18.2, rh = 21, topY = 42;
+      const W = leftW + totalDays * cw + 12;
+      const H = topY + Math.max(mine.length, 1) * rh + 10;
+      const xOf = (d) => leftW + daysBetween(bStart, d) * cw;
+
+      const svg = [`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei, sans-serif">`];
+      for (let i = 0; i < totalDays; i++) {
+        const d = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() + i);
+        const x = leftW + i * cw;
+        if (i % 7 === 0) {
+          const span = Math.min(7, totalDays - i);
+          const wkEnd = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() + Math.min(i + 6, totalDays - 1));
+          svg.push(`<rect x="${x.toFixed(1)}" y="0" width="${(span * cw).toFixed(1)}" height="${H}" fill="${Math.floor(i / 7) % 2 === 0 ? "#f8fafc" : "#ffffff"}"/>`);
+          svg.push(`<text x="${(x + span * cw / 2).toFixed(1)}" y="13" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="700">W${Math.floor(i / 7) + 1}（${d.getMonth() + 1}/${d.getDate()}–${wkEnd.getMonth() + 1}/${wkEnd.getDate()}）</text>`);
+        }
+        const isToday = fmtISO(d) === meta.today;
+        if (isToday) svg.push(`<rect x="${(x + 1).toFixed(1)}" y="26" width="${(cw - 2).toFixed(1)}" height="13" rx="2.5" fill="#dc2626"/>`);
+        svg.push(`<text x="${(x + cw / 2).toFixed(1)}" y="36" text-anchor="middle" fill="${isToday ? "#fff" : (d.getDay() === 0 || d.getDay() === 6 ? "#94a3b8" : "#475569")}" font-size="8.2">${d.getDate()}</text>`);
+      }
+
+      // 高亮所選報告期間
+      if (win && !win.isAll) {
+        const hs = win.ws < bStart ? bStart : win.ws;
+        const he = win.we > bEnd ? bEnd : win.we;
+        if (hs <= he) {
+          const hx = xOf(hs);
+          const hw = (daysBetween(hs, he) + 1) * cw;
+          svg.push(`<rect x="${hx.toFixed(1)}" y="${topY}" width="${hw.toFixed(1)}" height="${H - topY}" fill="${theme.color}" opacity="0.08"/>`);
+          svg.push(`<rect x="${hx.toFixed(1)}" y="${topY - 2}" width="${hw.toFixed(1)}" height="3" fill="${theme.color}" opacity="0.65"/>`);
+        }
+      }
+
+      milestones.forEach((m) => {
+        const md = parseDate(m.date);
+        if (!md || md < bStart || md > bEnd) return;
+        const cx = xOf(md) + cw / 2;
+        svg.push(`<line x1="${cx.toFixed(1)}" y1="${topY - 2}" x2="${cx.toFixed(1)}" y2="${H}" stroke="#d97706" stroke-dasharray="2,2" opacity="0.7"/>`);
+        svg.push(`<polygon points="${cx.toFixed(1)},16 ${(cx + 4.5).toFixed(1)},20.5 ${cx.toFixed(1)},25 ${(cx - 4.5).toFixed(1)},20.5" fill="#d97706"><title>${esc(m.name)}</title></polygon>`);
+      });
+
+      mine.forEach((t, idx) => {
+        const y = topY + idx * rh;
+        const isShared = t.owner_label === "全員";
+        const barColor = isShared ? "#64748b" : theme.color;
+        const barLight = isShared ? "#e2e8f0" : theme.light;
+        svg.push(`<line x1="0" y1="${y + rh}" x2="${W}" y2="${y + rh}" stroke="#e2e8f0" stroke-width="0.8"/>`);
+        const lbl = t.title.length > 15 ? `${t.title.slice(0, 14)}…` : t.title;
+        const tag = isShared ? " [全員]" : "";
+        svg.push(`<text x="4" y="${y + 14}" fill="#1e293b" font-size="9.5"><tspan fill="#64748b">${esc(t.wbs)}</tspan> ${esc(lbl)}<tspan fill="#94a3b8" font-size="8.2">${tag}</tspan></text>`);
+        const s = parseDate(t.start), e = parseDate(t.end);
+        if (s && e) {
+          const bx = xOf(s) + 1;
+          const bw = Math.max((daysBetween(s, e) + 1) * cw - 2, 12);
+          svg.push(`<rect x="${bx.toFixed(1)}" y="${y + 5}" width="${bw.toFixed(1)}" height="${rh - 9}" rx="3" fill="${barLight}" stroke="${barColor}" stroke-width="0.8"/>`);
+          if (t.progress_pct > 0) {
+            svg.push(`<rect x="${bx.toFixed(1)}" y="${y + 5}" width="${((bw * t.progress_pct) / 100).toFixed(1)}" height="${rh - 9}" rx="3" fill="${barColor}"/>`);
+          }
+          svg.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="${y + 13.5}" text-anchor="middle" font-size="8" font-weight="700" fill="${t.progress_pct >= 55 ? "#fff" : "#1e293b"}">${t.progress_pct}%</text>`);
+        }
+      });
+
+      if (todayD >= bStart && todayD <= bEnd) {
+        const tx = xOf(todayD) + cw / 2;
+        svg.push(`<line x1="${tx.toFixed(1)}" y1="${topY - 4}" x2="${tx.toFixed(1)}" y2="${H}" stroke="#dc2626" stroke-width="1.5"/>`);
+      }
+      svg.push(`</svg>`);
+      return svg.join("");
+    }
+
+    function renderPersonalSheetHTML(person) {
+      const { meta, tasks, milestones } = activeData;
+      const prof = MEMBER_PROFILES[person] || { github: "", role: "", color: "#2563eb", light: "#dbeafe" };
+      const win = resolvePersonalWindow(meta);
+      const { weeks, wi, ws, we, label: periodLabel, refDate, isAll } = win;
+
+      const overlapsRange = (t, rStart, rEnd) => {
+        const s = parseDate(t.start), e = parseDate(t.end);
+        if (!s || !e || !rStart || !rEnd) return false;
+        return s <= rEnd && e >= rStart;
+      };
+
+      const mine = tasks
+        .filter((t) => t.owner_label === person || t.owner_label === "全員" || (Array.isArray(t.assignees) && t.assignees.includes(person)))
+        .sort((a, b) => (a.start || "9999").localeCompare(b.start || "9999"));
+
+      const share = (t) => (t.owner_label === "全員" ? t.effort_pd / (meta.team_size || 3) : t.effort_pd);
+      const pv = mine.reduce((s, t) => s + share(t) * plannedRatio(t.start, t.end, refDate), 0);
+      const ev = mine.reduce((s, t) => s + share(t) * (t.progress_pct / 100), 0);
+      const spi = pv > 0 ? ev / pv : 1;
+      const remain = mine.reduce((s, t) => s + share(t) * (1 - t.progress_pct / 100), 0);
+
+      const nAheadDone = mine.filter((t) => t.status === "超前" || t.status === "完成").length;
+      const nDoing = mine.filter((t) => t.status === "進行中").length;
+      const nLate = mine.filter((t) => t.status === "落後").length;
+      const nTodo = mine.filter((t) => t.status === "未開始").length;
+
+      const curList = isAll ? mine : mine.filter((t) => overlapsRange(t, ws, we));
+      let prevTitle = "上期項目", nextTitle = "下期預定";
+      let prevList = [], nextList = [];
+      if (wi >= 0) {
+        prevTitle = `上週項目 ${wi > 0 ? weeks[wi - 1].label : ""}`;
+        nextTitle = `下週預定 ${wi + 1 < weeks.length ? weeks[wi + 1].label : ""}`;
+        prevList = wi > 0 ? mine.filter((t) => overlapsRange(t, weeks[wi - 1].ws, weeks[wi - 1].we)) : [];
+        nextList = wi + 1 < weeks.length ? mine.filter((t) => overlapsRange(t, weeks[wi + 1].ws, weeks[wi + 1].we) && t.progress_pct < 100) : [];
+      } else if (!isAll) {
+        prevTitle = `區間前項目（${fmtMD(fmtISO(ws))} 前）`;
+        nextTitle = `區間後預定（${fmtMD(fmtISO(we))} 後）`;
+        prevList = mine.filter((t) => { const e = parseDate(t.end); return e && e < ws; });
+        nextList = mine.filter((t) => { const s = parseDate(t.start); return s && s > we && t.progress_pct < 100; });
+      }
+      const nextMile = milestones.find((m) => parseDate(m.date) >= refDate) || milestones[milestones.length - 1];
+
+      const rowHtml = (list, compact = false) => {
+        if (!list.length) return `<tr><td colspan="${compact ? 4 : 6}" style="text-align:center;color:#94a3b8;">無</td></tr>`;
+        return list.map((t) => {
+          const sm = STATUS_META[t.status] || STATUS_META["未開始"];
+          const tag = t.owner_label === "全員" ? ` <span class="pill todo" style="font-size:9.5px;padding:1px 5px;">全員</span>` : "";
+          if (compact) {
+            return `<tr>
+              <td style="width:46px;color:#64748b;">${esc(t.wbs)}</td>
+              <td>${esc(t.title)}${tag}</td>
+              <td style="width:68px;white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+              <td style="width:54px;text-align:center;"><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
+            </tr>`;
+          }
+          return `<tr>
+            <td style="width:46px;color:#64748b;"><b>${esc(t.wbs)}</b></td>
+            <td>${esc(t.title)}${tag}${t.delay_reason || t.note ? `<div style="font-size:10.5px;color:#64748b;">${esc(t.delay_reason || t.note)}</div>` : ""}</td>
+            <td style="width:74px;white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+            <td style="width:44px;text-align:center;">${t.effort_pd}</td>
+            <td style="width:92px;white-space:nowrap;"><span class="inline-bar" style="width:46px;"><span style="width:${t.progress_pct}%;background:${sm.color};"></span></span><b>${t.progress_pct}%</b></td>
+            <td style="width:58px;text-align:center;"><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
+          </tr>`;
+        }).join("");
+      };
+
+      return `
+        <article class="personal-sheet">
+          <div class="p-header" style="border-bottom-color:${prof.color};">
+            <div>
+              <div class="p-kicker">GOV-IT TENDER ANALYTICS · WEEKLY REPORT</div>
+              <h2 class="p-title"><span style="color:${prof.color}">${person}</span> 個人進度週報</h2>
+              <div class="p-role">${esc(prof.role)}</div>
+            </div>
+            <div class="p-meta">
+              報告日 <b>${meta.today}</b><br />
+              報告期間 <b>${periodLabel}</b><br />
+              GitHub <b>${esc(prof.github)}</b><br />
+              下一里程碑 <b>${nextMile ? `${esc(nextMile.name)} ${fmtMD(nextMile.date)}` : "—"}</b>
+            </div>
+          </div>
+
+          <div class="p-kpis">
+            <div class="p-kpi" style="border-top-color:#16a34a;"><div class="v" style="color:#16a34a;">${nAheadDone}</div><div class="l">超前／完成</div></div>
+            <div class="p-kpi" style="border-top-color:#2563eb;"><div class="v" style="color:#2563eb;">${nDoing}</div><div class="l">進行中</div></div>
+            <div class="p-kpi" style="border-top-color:${nLate > 0 ? "#dc2626" : "#94a3b8"};"><div class="v" style="color:${nLate > 0 ? "#dc2626" : "#475569"};">${nLate}</div><div class="l">落後</div></div>
+            <div class="p-kpi" style="border-top-color:#94a3b8;"><div class="v">${nTodo}</div><div class="l">未開始</div></div>
+            <div class="p-kpi" style="border-top-color:${spi >= 0.95 ? "#16a34a" : "#d97706"};"><div class="v">${spi.toFixed(2)}</div><div class="l">個人 SPI</div></div>
+            <div class="p-kpi" style="border-top-color:${prof.color};"><div class="v">${remain.toFixed(1)}</div><div class="l">剩餘人天</div></div>
+          </div>
+
+          <div>
+            <div class="p-sec-title" style="border-left-color:${prof.color};">個人時程甘特圖（12/01–12/28）</div>
+            <div class="chart-box" style="padding:6px 6px 4px;">${renderPersonalGanttSVG(mine, milestones, meta, prof, win)}</div>
+          </div>
+
+          <div>
+            <div class="p-sec-title" style="border-left-color:${prof.color};">${isAll ? "全期工作進度明細" : `本期進度明細 ${periodLabel}`}（${curList.length} 項）</div>
+            <table>
+              <thead><tr><th>WBS</th><th>工作項目</th><th>排程</th><th style="text-align:center;">人天</th><th>進度</th><th style="text-align:center;">狀態</th></tr></thead>
+              <tbody>${rowHtml(curList, false)}</tbody>
+            </table>
+          </div>
+
+          ${isAll ? "" : `
+          <div class="p-cols">
+            <div>
+              <div class="p-sec-title" style="border-left-color:${prof.color};">${prevTitle}</div>
+              <table><thead><tr><th>WBS</th><th>工作</th><th>排程</th><th style="text-align:center;">狀態</th></tr></thead><tbody>${rowHtml(prevList, true)}</tbody></table>
+            </div>
+            <div>
+              <div class="p-sec-title" style="border-left-color:${prof.color};">${nextTitle}</div>
+              <table><thead><tr><th>WBS</th><th>工作</th><th>排程</th><th style="text-align:center;">狀態</th></tr></thead><tbody>${rowHtml(nextList, true)}</tbody></table>
+            </div>
+          </div>`}
+
+          <div>
+            <div class="p-sec-title" style="border-left-color:${prof.color};">本週補充說明與待協作事項</div>
+            <textarea class="p-note-box" data-member="${person}" placeholder="列印前可在此直接輸入本週補充說明、遇到的困難或需組員配合事項...">${esc(personalNotes[person] || "")}</textarea>
+          </div>
+
+          <div class="p-footer">
+            <span>專案：${esc(meta.project_title)}</span>
+            <span>計量：人天加權（全員任務均攤 1/3）｜基準日 ${meta.today}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderPersonal() {
+      const { meta } = activeData;
+      const win = resolvePersonalWindow(meta);
+
+      const members = ["Kelly", "Mars", "Tim", "ALL"];
+      const grp = document.getElementById("memberSelectGroup");
+      grp.innerHTML = `<span class="filter-label">選擇成員</span>` + members.map((m) =>
+        `<button class="chip-btn ${selectedMember === m ? "active" : ""}" data-m="${m}" type="button">${m === "ALL" ? "全員（3 頁）" : m}</button>`
+      ).join("");
+      grp.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        selectedMember = b.dataset.m;
+        renderPersonal();
+      }));
+
+      // 報告期間快選（本週 / W1–W4 / 全期）
+      const presets = [
+        { key: "AUTO", label: "本週" },
+        ...win.weeks.map((w) => ({ key: w.key, label: w.key })),
+        { key: "ALL", label: "全期" }
+      ];
+      const wkGrp = document.getElementById("personalWeekGroup");
+      wkGrp.innerHTML = `<span class="filter-label">報告期間</span>` + presets.map((p) =>
+        `<button class="chip-btn ${personalPeriod.preset === p.key ? "active" : ""}" data-wk="${p.key}" type="button">${p.label}</button>`
+      ).join("");
+      wkGrp.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        personalPeriod.preset = b.dataset.wk;
+        renderPersonal();
+      }));
+
+      // 同步自訂日期輸入框
+      const inpS = document.getElementById("personalStart");
+      const inpE = document.getElementById("personalEnd");
+      inpS.value = fmtISO(win.ws);
+      inpE.value = fmtISO(win.we);
+
+      const targets = selectedMember === "ALL" ? ["Kelly", "Mars", "Tim"] : [selectedMember];
+      const wrap = document.getElementById("personalSheetsWrap");
+      wrap.innerHTML = targets.map(renderPersonalSheetHTML).join("");
+      wrap.querySelectorAll(".p-note-box").forEach((ta) => {
+        ta.addEventListener("input", () => { personalNotes[ta.dataset.member] = ta.value; });
+      });
+    }
+
+    function renderAll() {
+      renderPresentation();
+      renderInternal();
+      renderPersonal();
+    }
+
+    function setSourceBadge(kind, text) {
+      const el = document.getElementById("sourceBadge");
+      el.className = `source-badge ${kind}`;
+      el.textContent = text;
+    }
+
+    function syncPrintMode(mode) {
+      const isPersonal = mode === "personal";
+      document.body.classList.toggle("print-personal", isPersonal);
+      document.body.classList.toggle("print-presentation", !isPersonal);
+      document.getElementById("printPageStyle").textContent = isPersonal
+        ? "@page { size: A4 portrait; margin: 8mm; }"
+        : "@page { size: A4 landscape; margin: 7mm; }";
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("presentationView").classList.toggle("active", mode === "presentation");
+      document.getElementById("internalView").classList.toggle("active", mode === "internal");
+      document.getElementById("personalView").classList.toggle("active", mode === "personal");
+      document.getElementById("btnPresentation").classList.toggle("active", mode === "presentation");
+      document.getElementById("btnInternal").classList.toggle("active", mode === "internal");
+      document.getElementById("btnPersonal").classList.toggle("active", mode === "personal");
+      syncPrintMode(mode);
+    }
+
+    /* ---------- 綁定互動事件 ---------- */
+    document.getElementById("btnPresentation").addEventListener("click", () => setMode("presentation"));
+    document.getElementById("btnInternal").addEventListener("click", () => setMode("internal"));
+    document.getElementById("btnPersonal").addEventListener("click", () => setMode("personal"));
+    document.getElementById("btnPrintPersonal").addEventListener("click", () => {
+      syncPrintMode("personal");
+      window.print();
+    });
+    const onPersonalDateChange = () => {
+      const s = document.getElementById("personalStart").value;
+      const e = document.getElementById("personalEnd").value;
+      if (s && e) {
+        personalPeriod = { preset: "CUSTOM", start: s, end: e };
+        renderPersonal();
+      }
+    };
+    document.getElementById("personalStart").addEventListener("change", onPersonalDateChange);
+    document.getElementById("personalEnd").addEventListener("change", onPersonalDateChange);
+    document.getElementById("btnCloseDrilldown").addEventListener("click", () => {
+      selectedPhaseDrill = null;
+      renderPresentation();
+    });
+    document.getElementById("filterPhase").addEventListener("change", (e) => {
+      filters.phase = e.target.value;
+      renderInternal();
+    });
+    document.getElementById("filterKeyword").addEventListener("input", (e) => {
+      filters.keyword = e.target.value;
+      renderInternal();
+    });
+    document.getElementById("btnClearFilter").addEventListener("click", () => {
+      filters.phase = "ALL"; filters.owner = "ALL"; filters.status = "ALL"; filters.keyword = "";
+      document.getElementById("filterKeyword").value = "";
+      renderInternal();
+    });
+    document.getElementById("btnResetSim").addEventListener("click", () => {
+      activeData = recomputeDataset(originalData);
+      isSimulated = false;
+      document.getElementById("simBanner").classList.remove("visible");
+      renderAll();
+    });
+    document.getElementById("btnPrintPdf").addEventListener("click", () => window.print());
+
+    // ⋯ 更多選單開關
+    const moreMenu = document.getElementById("moreMenu");
+    const btnMoreMenu = document.getElementById("btnMoreMenu");
+    const closeMoreMenu = () => {
+      moreMenu.classList.remove("open");
+      btnMoreMenu.setAttribute("aria-expanded", "false");
+    };
+    btnMoreMenu.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !moreMenu.classList.contains("open");
+      moreMenu.classList.toggle("open", willOpen);
+      btnMoreMenu.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", closeMoreMenu);
+
+    // 離線備援：手動匯入 JSON / CSV / TSV
+    document.getElementById("btnImport").addEventListener("click", () => {
+      closeMoreMenu();
+      document.getElementById("fileInput").click();
+    });
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let parsed;
+        if (file.name.toLowerCase().endsWith(".json")) {
+          parsed = recomputeDataset(JSON.parse(text));
+        } else {
+          const rows = parseDelimited(text);
+          if (!rows.length) throw new Error("CSV／TSV 內容為空或格式不符");
+          parsed = csvRowsToDataset(rows);
+        }
+        originalData = JSON.parse(JSON.stringify(parsed));
+        activeData = parsed;
+        isSimulated = false;
+        selectedPhaseDrill = null;
+        document.getElementById("simBanner").classList.remove("visible");
+        setSourceBadge("local", `本機資料 · ${file.name}`);
+        renderAll();
+      } catch (err) {
+        alert(`檔案匯入失敗：${err.message}`);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // 下載目前資料備份
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      closeMoreMenu();
+      const blob = new Blob([JSON.stringify(activeData, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `data_${activeData.meta.today || "backup"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    /* ---------- 啟動載入：優先 fetch('./data.json')，失敗時自動降級至離線預覽 ---------- */
+    (async function init() {
+      try {
+        const resp = await fetch("./data.json", { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        originalData = recomputeDataset(json);
+        activeData = JSON.parse(JSON.stringify(originalData));
+        setSourceBadge("live", "已同步");
+      } catch (_err) {
+        originalData = recomputeDataset(FALLBACK_DATA);
+        activeData = JSON.parse(JSON.stringify(originalData));
+        setSourceBadge("demo", "本機檢視");
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
