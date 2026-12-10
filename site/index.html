@@ -335,8 +335,58 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       margin-bottom: 6px;
       gap: 8px;
+    }
+    .chart-head-left, .chart-head-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .gantt-toggle {
+      display: inline-flex;
+      background: #e2e8f0;
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .gantt-toggle-btn {
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .gantt-toggle-btn.active {
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+    }
+    .hl-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .hl-btn:hover { background: #f1f5f9; }
+    .hl-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
     }
     .chart-title {
       font-size: 13.5px;
@@ -395,6 +445,107 @@
       padding: 2px 8px;
       font-size: 12px;
       cursor: pointer;
+    }
+
+    /* 第 2 頁：團隊負責人分工與進度摘要列 */
+    .owner-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .owner-strip-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 9px;
+      padding: 8px 11px;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .owner-strip-card:hover {
+      background: #f1f5f9;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .owner-strip-card.selected {
+      background: #eff6ff;
+      box-shadow: 0 0 0 1.5px var(--blue);
+    }
+    .owner-strip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .owner-strip-name {
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .owner-strip-slice {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .owner-strip-stat {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+    .owner-strip-bar {
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 4px 0 5px;
+    }
+    .owner-strip-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+    .owner-strip-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      gap: 6px;
+    }
+
+    /* 負責人標籤晶片（簡報模式共用） */
+    .phase-owners {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .owner-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 6.5px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+    .owner-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
     }
 
     /* 第 2 頁：階段卡片 3×2 與下方雙欄 */
@@ -815,7 +966,7 @@
     @media (max-width: 960px) {
       .kpi-grid, .evm-grid { grid-template-columns: repeat(2, 1fr); }
       .p-kpis { grid-template-columns: repeat(3, 1fr); }
-      .phase-cards, .workload-grid, .slide2-bottom, .p-cols { grid-template-columns: 1fr; }
+      .phase-cards, .workload-grid, .owner-strip, .slide2-bottom, .p-cols { grid-template-columns: 1fr; }
     }
 
     /* ---------- 列印專屬規則（簡報橫向 2 頁／個人週報直向單頁） ---------- */
@@ -880,15 +1031,36 @@
       .kpi-grid {
         grid-template-columns: repeat(5, 1fr) !important;
         gap: 6px !important;
-        margin-bottom: 8px !important;
+        margin-bottom: 6px !important;
+      }
+      .kpi-card {
+        padding: 6px 9px !important;
       }
       .p-kpis { grid-template-columns: repeat(6, 1fr) !important; }
       .p-cols { grid-template-columns: 1fr 1fr !important; }
-      .kpi-value { font-size: 20px !important; }
+      .kpi-value { font-size: 18px !important; }
+      .slide-header {
+        padding-bottom: 5px !important;
+        margin-bottom: 8px !important;
+      }
+      .slide-title { font-size: 17px !important; }
       .phase-cards {
         grid-template-columns: repeat(3, 1fr) !important;
+        gap: 7px !important;
+        margin-bottom: 8px !important;
+      }
+      .phase-card {
+        padding: 7px 9px !important;
+        gap: 3px !important;
+      }
+      .owner-strip {
+        grid-template-columns: repeat(3, 1fr) !important;
         gap: 8px !important;
-        margin-bottom: 10px !important;
+        margin-bottom: 7px !important;
+      }
+      .owner-strip-card {
+        padding: 5px 9px !important;
+        box-shadow: none !important;
       }
       .slide2-bottom {
         grid-template-columns: 1.08fr 0.86fr 1.16fr !important;
@@ -948,19 +1120,17 @@
 
         <div class="chart-box">
           <div class="chart-head">
-            <span class="chart-title">階段進度與里程碑甘特圖</span>
-            <span class="chart-hint no-print">點選階段檢視明細</span>
+            <div class="chart-head-left">
+              <span class="chart-title" id="ganttChartTitle">專案階段與人員分工甘特圖</span>
+              <div class="gantt-toggle no-print" role="tablist" aria-label="甘特圖檢視切換">
+                <button class="gantt-toggle-btn active" id="btnGanttTasks" type="button">任務全展開</button>
+                <button class="gantt-toggle-btn" id="btnGanttPhases" type="button">階段精簡</button>
+              </div>
+            </div>
+            <div class="chart-head-right no-print" id="ganttHighlightGroup"></div>
           </div>
           <div id="ganttSvgWrap"></div>
-          <div class="legend-row">
-            <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>超前</span>
-            <span class="legend-item"><span class="legend-swatch" style="background:#16a34a"></span>完成</span>
-            <span class="legend-item"><span class="legend-swatch" style="background:#2563eb"></span>進行中</span>
-            <span class="legend-item"><span class="legend-swatch" style="background:#fee2e2;border:1.5px solid #dc2626"></span>落後</span>
-            <span class="legend-item"><span class="legend-swatch" style="background:#e2e8f0;border:1px solid #94a3b8"></span>未開始</span>
-            <span class="legend-item"><span style="color:#d97706;font-weight:800">◆</span> 里程碑</span>
-            <span class="legend-item"><span style="color:#dc2626;font-weight:800">│</span> 今日</span>
-          </div>
+          <div class="legend-row" id="ganttLegendRow"></div>
         </div>
 
         <!-- 點擊階段展開的細項區（列印自動隱藏） -->
@@ -973,15 +1143,18 @@
         </div>
       </article>
 
-      <!-- Slide 2：階段里程碑卡片 ＋ S 曲線 ＋ 落後／延期追蹤表 -->
+      <!-- Slide 2：成員進度摘要 ＋ 階段里程碑卡片 ＋ S 曲線 ＋ 風險追蹤 -->
       <article class="slide-page" id="slide2">
         <div class="slide-header">
           <div>
             <div class="slide-kicker">PROJECT STATUS REPORT · 2 / 2</div>
-            <h2 class="slide-title">階段里程碑摘要與風險追蹤</h2>
+            <h2 class="slide-title">成員分工、階段摘要與風險追蹤</h2>
           </div>
           <div class="slide-meta" id="s2Meta"></div>
         </div>
+
+        <!-- 團隊負責人分工與進度摘要（螢幕與列印皆顯示） -->
+        <div class="owner-strip" id="ownerStrip"></div>
 
         <div class="phase-cards" id="phaseCards"></div>
 
@@ -1223,6 +1396,23 @@
       "貫穿管理"
     ];
 
+    const PHASE_VISUALS = [
+      { prefix: "0.", color: "#5c6bc0", lines: ["0. 啟動", "與契約"] },
+      { prefix: "1.", color: "#26a69a", lines: ["1. 三源", "收集"] },
+      { prefix: "2.", color: "#ef6c00", lines: ["2. 清洗", "與 DB"] },
+      { prefix: "3.", color: "#1e88e5", lines: ["3. API &", "儀表板"] },
+      { prefix: "4.", color: "#8e24aa", lines: ["4. 整合", "與交付"] },
+      { prefix: "貫穿", color: "#546e7a", lines: ["貫穿管理"] }
+    ];
+
+    function phaseVisualOf(name) {
+      const s = String(name || "");
+      const found = PHASE_VISUALS.find((v) => s.startsWith(v.prefix));
+      if (found) return found;
+      const clean = s.replace(/（.*?）/g, "").trim();
+      return { color: "#64748b", lines: clean.length > 6 ? [clean.slice(0, 6), clean.slice(6, 12)] : [clean || "未分類"] };
+    }
+
     const OWNER_COLORS = {
       Kelly: "#2563eb",
       Mars: "#ea580c",
@@ -1230,10 +1420,23 @@
       "全員": "#475569"
     };
 
+    const OWNER_STYLES = {
+      Kelly: { color: "#1d4ed8", dot: "#2563eb", bg: "#dbeafe", border: "#93c5fd" },
+      Mars: { color: "#c2410c", dot: "#ea580c", bg: "#ffedd5", border: "#fdba74" },
+      Tim: { color: "#15803d", dot: "#16a34a", bg: "#dcfce7", border: "#86efac" },
+      "全員": { color: "#334155", dot: "#475569", bg: "#e2e8f0", border: "#cbd5e1" }
+    };
+
+    const ownerStyleOf = (name) => OWNER_STYLES[name] || { color: "#334155", dot: "#64748b", bg: "#f1f5f9", border: "#cbd5e1" };
+    const fmtEffort = (val) => {
+      const n = Math.round(Number(val || 0) * 10) / 10;
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    };
+
     const MEMBER_PROFILES = {
-      Kelly: { github: "KellyChen413", role: "專案管理｜廠商分析切片（商工資料、/tender/vendor、圖表 #4 #5、儀表板框架）", color: "#2563eb", light: "#dbeafe" },
-      Mars: { github: "marslinof24", role: "標案搜尋切片（電子採購網、DB Schema、統一清洗、/tender/search、圖表 #2 #3 #7）", color: "#ea580c", light: "#ffedd5" },
-      Tim: { github: "Nigmaa", role: "採購趨勢切片（g0v 介接、資料庫與雲端備援、/tender/trend、圖表 #1 #6）", color: "#16a34a", light: "#dcfce7" }
+      Kelly: { github: "KellyChen413", shortRole: "PM・廠商分析", role: "專案管理｜廠商分析切片（商工資料、/tender/vendor、圖表 #4 #5、儀表板框架）", color: "#2563eb", light: "#dbeafe" },
+      Mars: { github: "marslinof24", shortRole: "標案搜尋・清洗/DB", role: "標案搜尋切片（電子採購網、DB Schema、統一清洗、/tender/search、圖表 #2 #3 #7）", color: "#ea580c", light: "#ffedd5" },
+      Tim: { github: "Nigmaa", shortRole: "採購趨勢・DB/雲端", role: "採購趨勢切片（g0v 介接、資料庫與雲端備援、/tender/trend、圖表 #1 #6）", color: "#16a34a", light: "#dcfce7" }
     };
 
     const STATUS_META = {
@@ -1255,7 +1458,10 @@
     let activeData = null;
     let isSimulated = false;
     let currentMode = "presentation";
+    let presentationGanttView = "tasks"; // "tasks"（全展開，預設） | "phases"（階段精簡）
+    let highlightOwner = "ALL";
     let selectedPhaseDrill = null;
+    let selectedOwnerDrill = null;
     let selectedMember = "Kelly";
     let personalPeriod = { preset: "AUTO", start: "", end: "" };
     const personalNotes = { Kelly: "", Mars: "", Tim: "" };
@@ -1278,6 +1484,11 @@
     const fmtMD = (s) => {
       const d = parseDate(s);
       return d ? `${d.getMonth() + 1}/${d.getDate()}` : "—";
+    };
+    const fmtMD2 = (s) => {
+      const d = parseDate(s);
+      if (!d) return "—";
+      return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
     };
     const daysBetween = (a, b) => Math.round((b - a) / 86400000);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1363,6 +1574,34 @@
           const lateList = grp.filter((t) => t.status === "落後").map((t) => t.wbs || `#${t.issue_number}`);
           const delayNotes = grp.map((t) => t.delay_reason).filter(Boolean);
 
+          // 各階段負責人彙整（依預估人天降冪排序）
+          const ownerMap = new Map();
+          grp.forEach((t) => {
+            const key = t.owner_label || "未指派";
+            if (!ownerMap.has(key)) {
+              ownerMap.set(key, { name: key, effort_pd: 0, earned_pd: 0, task_count: 0 });
+            }
+            const rec = ownerMap.get(key);
+            rec.effort_pd += t.effort_pd;
+            rec.earned_pd += (t.effort_pd * t.progress_pct) / 100;
+            rec.task_count += 1;
+          });
+          const ownerOrder = ["Kelly", "Mars", "Tim", "全員"];
+          const owners = Array.from(ownerMap.values())
+            .map((o) => ({
+              name: o.name,
+              effort_pd: Math.round(o.effort_pd * 100) / 100,
+              earned_pd: Math.round(o.earned_pd * 100) / 100,
+              task_count: o.task_count,
+              progress_pct: o.effort_pd > 0 ? Math.round((o.earned_pd / o.effort_pd) * 100) : 0
+            }))
+            .sort((a, b) => {
+              if (b.effort_pd !== a.effort_pd) return b.effort_pd - a.effort_pd;
+              const ia = ownerOrder.indexOf(a.name);
+              const ib = ownerOrder.indexOf(b.name);
+              return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            });
+
           let risk_light = "green";
           let risk_reason = "進度符合計畫";
           if (counts["落後"] > 0) {
@@ -1391,7 +1630,8 @@
             risk_light,
             risk_reason,
             task_count: grp.length,
-            status_counts: counts
+            status_counts: counts,
+            owners
           };
         });
 
@@ -1543,7 +1783,7 @@
       const unitLabel = meta.weighting_mode === "effort_pd" ? "人天" : "項";
 
       document.getElementById("navTitle").textContent = `${meta.project_title}｜專案進度儀表板`;
-      document.getElementById("s1Title").textContent = `${meta.project_title}｜階段進度總覽`;
+      document.getElementById("s1Title").textContent = `${meta.project_title}｜階段與分工甘特圖`;
 
       const syncTime = (meta.generated_at || "").replace("T", " ").slice(0, 16);
       const metaHtml = `
@@ -1595,12 +1835,342 @@
         </div>
       `;
 
-      renderPhaseGanttSVG(phases, milestones, meta, unitLabel);
-      renderPhaseCards(phases, unitLabel);
+      renderPresentationGantt(phases, tasks, milestones, meta, unitLabel);
+      renderPresentationOwnerStrip(tasks, meta, unitLabel);
+      renderPhaseCards(phases, unitLabel, meta);
       renderSCurveSVG(curve, meta);
       renderRiskMatrixSVG(activeData.risks);
       renderRiskTable(tasks, activeData.risks);
       renderDrilldown();
+    }
+
+    function renderPresentationGantt(phases, tasks, milestones, meta, unitLabel) {
+      const isTaskView = presentationGanttView === "tasks";
+      const btnTasks = document.getElementById("btnGanttTasks");
+      const btnPhases = document.getElementById("btnGanttPhases");
+      if (btnTasks) btnTasks.classList.toggle("active", isTaskView);
+      if (btnPhases) btnPhases.classList.toggle("active", !isTaskView);
+
+      const titleEl = document.getElementById("ganttChartTitle");
+      if (titleEl) {
+        titleEl.textContent = isTaskView
+          ? `專案階段與人員分工甘特圖（共 ${tasks.length} 項）`
+          : "階段進度與里程碑甘特圖（精簡視角）";
+      }
+
+      const hlWrap = document.getElementById("ganttHighlightGroup");
+      if (hlWrap) {
+        if (isTaskView) {
+          const owners = ["ALL", "Kelly", "Mars", "Tim", "全員"];
+          hlWrap.innerHTML = `<span class="chart-hint">高亮負責人：</span>` + owners.map((o) => {
+            const st = o === "ALL" ? null : ownerStyleOf(o);
+            const dot = st ? `<span class="owner-dot" style="background:${st.dot};"></span>` : "";
+            return `<button class="hl-btn ${highlightOwner === o ? "active" : ""}" data-hl-owner="${o}" type="button">${dot}${o === "ALL" ? "全部" : o}</button>`;
+          }).join("");
+          hlWrap.querySelectorAll("button").forEach((b) => {
+            b.addEventListener("click", () => {
+              highlightOwner = b.dataset.hlOwner;
+              renderPresentationGantt(activeData.phases, activeData.tasks, activeData.milestones, activeData.meta, unitLabel);
+            });
+          });
+        } else {
+          hlWrap.innerHTML = `<span class="chart-hint">點選階段檢視明細</span>`;
+        }
+      }
+
+      const legendEl = document.getElementById("ganttLegendRow");
+      if (legendEl) {
+        if (isTaskView) {
+          legendEl.innerHTML = `
+            <span class="legend-item"><b style="color:var(--navy);">負責人：</b></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#2563eb"></span>Kelly</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#ea580c"></span>Mars</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#16a34a"></span>Tim</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#64748b"></span>全員</span>
+            <span class="legend-item" style="color:#94a3b8;">｜</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#dbeafe;border:1px solid #2563eb"></span>淺底＝計畫期間 · 深色＝已完成比例</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fee2e2;border:1.8px solid #dc2626"></span>紅框＝落後</span>
+            <span class="legend-item"><span style="color:#d97706;font-weight:800">◆</span> 里程碑</span>
+            <span class="legend-item"><span style="color:#dc2626;font-weight:800">│</span> 今日</span>
+          `;
+        } else {
+          legendEl.innerHTML = `
+            <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>超前</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#16a34a"></span>完成</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#2563eb"></span>進行中</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fee2e2;border:1.5px solid #dc2626"></span>落後</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#e2e8f0;border:1px solid #94a3b8"></span>未開始</span>
+            <span class="legend-item"><span style="color:#d97706;font-weight:800">◆</span> 里程碑</span>
+            <span class="legend-item"><span style="color:#dc2626;font-weight:800">│</span> 今日</span>
+            <span class="legend-item" style="margin-left:auto;"><b style="color:var(--navy);">負責人：</b></span>
+            <span class="legend-item"><span class="owner-dot" style="background:#2563eb;width:8px;height:8px;"></span>Kelly</span>
+            <span class="legend-item"><span class="owner-dot" style="background:#ea580c;width:8px;height:8px;"></span>Mars</span>
+            <span class="legend-item"><span class="owner-dot" style="background:#16a34a;width:8px;height:8px;"></span>Tim</span>
+            <span class="legend-item"><span class="owner-dot" style="background:#475569;width:8px;height:8px;"></span>全員</span>
+          `;
+        }
+      }
+
+      if (isTaskView) {
+        renderFullTaskGanttSVG(phases, tasks, milestones, meta, unitLabel);
+      } else {
+        renderPhaseGanttSVG(phases, milestones, meta, unitLabel);
+      }
+    }
+
+    function renderFullTaskGanttSVG(phases, tasks, milestones, meta, unitLabel) {
+      const bStart = parseDate(meta.baseline_start);
+      const bEnd = parseDate(meta.baseline_end);
+      const todayD = parseDate(meta.today);
+      const totalDays = Math.max(daysBetween(bStart, bEnd) + 1, 1);
+      const isEffortMode = meta.weighting_mode === "effort_pd";
+
+      // 依階段順序展開所有任務
+      const groups = phases.map((ph) => ({
+        ph,
+        items: tasks.filter((t) => t.phase === ph.name)
+      })).filter((g) => g.items.length > 0);
+      const totalRows = Math.max(groups.reduce((s, g) => s + g.items.length, 0), 1);
+
+      const phaseColW = 72;
+      const taskColW = 252;
+      const ownerColW = 60;
+      const dateColW = 86;
+      const statusColW = 64;
+      const leftW = phaseColW + taskColW + ownerColW + dateColW + statusColW; // 534
+      const chartW = 756; // 28天 × 27px
+      const rightPad = 90;
+      const W = leftW + chartW + rightPad; // 1380
+      const topY = 70;
+      const rowH = totalRows > 28 ? Math.max(17, Math.floor(590 / totalRows)) : 22;
+      const H = topY + totalRows * rowH + 18;
+      const dayW = chartW / totalDays;
+      const xOf = (d) => leftW + daysBetween(bStart, d) * dayW;
+      const weekdays = "日一二三四五六";
+
+      const colTaskX = phaseColW;
+      const colOwnerX = colTaskX + taskColW;
+      const colDateX = colOwnerX + ownerColW;
+      const colStatusX = colDateX + dateColW;
+
+      const statusPillMap = {
+        "超前": { bg: "#ccfbf1", color: "#0f766e", border: "#5eead4" },
+        "完成": { bg: "#dcfce7", color: "#15803d", border: "#86efac" },
+        "進行中": { bg: "#dbeafe", color: "#1d4ed8", border: "#93c5fd" },
+        "落後": { bg: "#fee2e2", color: "#b91c1c", border: "#fca5a5" },
+        "未開始": { bg: "#f1f5f9", color: "#475569", border: "#cbd5e1" }
+      };
+
+      const svg = [];
+      svg.push(`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei, PingFang TC, sans-serif">`);
+
+      // 左側表格表頭底色（階段｜工作項目｜負責人｜開始–完成｜狀態）
+      svg.push(`<rect x="0" y="42" width="${leftW}" height="${topY - 44}" rx="4" fill="#f1f5f9"/>`);
+      svg.push(`<text x="12" y="60" fill="#334155" font-size="10.2" font-weight="800">階段</text>`);
+      svg.push(`<text x="${colTaskX + 6}" y="60" fill="#334155" font-size="10.2" font-weight="800">工作項目</text>`);
+      svg.push(`<text x="${colOwnerX + ownerColW / 2}" y="60" text-anchor="middle" fill="#334155" font-size="10.2" font-weight="800">負責人</text>`);
+      svg.push(`<text x="${colDateX + dateColW / 2}" y="60" text-anchor="middle" fill="#334155" font-size="10.2" font-weight="800">開始–完成</text>`);
+      svg.push(`<text x="${colStatusX + statusColW / 2}" y="60" text-anchor="middle" fill="#334155" font-size="10.2" font-weight="800">狀態</text>`);
+
+      // 左側欄位垂直分隔線
+      [colTaskX, colOwnerX, colDateX, colStatusX, leftW].forEach((vx) => {
+        svg.push(`<line x1="${vx}" y1="42" x2="${vx}" y2="${H - 14}" stroke="#e2e8f0" stroke-width="1"/>`);
+      });
+
+      // 週末底色、週標題與每日日期
+      for (let i = 0; i < totalDays; i++) {
+        const d = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() + i);
+        const x = leftW + i * dayW;
+        const isWknd = d.getDay() === 0 || d.getDay() === 6;
+        if (isWknd) {
+          svg.push(`<rect x="${x.toFixed(1)}" y="${topY - 24}" width="${dayW.toFixed(1)}" height="${H - topY + 8}" fill="#f1f5f9"/>`);
+        }
+        if (i % 7 === 0) {
+          const wkEnd = new Date(bStart.getFullYear(), bStart.getMonth(), bStart.getDate() + Math.min(i + 6, totalDays - 1));
+          const spanDays = Math.min(7, totalDays - i);
+          const wkNum = Math.floor(i / 7) + 1;
+          svg.push(`<rect x="${x.toFixed(1)}" y="3" width="${(spanDays * dayW - 2).toFixed(1)}" height="19" rx="4" fill="#1e293b"/>`);
+          svg.push(`<text x="${(x + spanDays * dayW / 2).toFixed(1)}" y="16" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">W${wkNum}（${d.getMonth() + 1}/${d.getDate()}–${wkEnd.getMonth() + 1}/${wkEnd.getDate()}）</text>`);
+          if (i > 0) {
+            svg.push(`<line x1="${x.toFixed(1)}" y1="24" x2="${x.toFixed(1)}" y2="${H - 14}" stroke="#cbd5e1" stroke-width="1"/>`);
+          }
+        }
+        const isToday = fmtISO(d) === meta.today;
+        if (isToday) {
+          svg.push(`<rect x="${(x + 1).toFixed(1)}" y="24" width="${(dayW - 2).toFixed(1)}" height="18" rx="3" fill="#dc2626"/>`);
+        }
+        svg.push(`<text x="${(x + dayW / 2).toFixed(1)}" y="34.5" text-anchor="middle" fill="${isToday ? "#ffffff" : (isWknd ? "#94a3b8" : "#475569")}" font-size="8.6" font-weight="${isToday ? "700" : "600"}">${d.getDate()}</text>`);
+        svg.push(`<text x="${(x + dayW / 2).toFixed(1)}" y="41" text-anchor="middle" fill="${isToday ? "#fee2e2" : "#94a3b8"}" font-size="7.1">${weekdays[d.getDay()]}</text>`);
+      }
+
+      // 里程碑專列（M0–M5）
+      svg.push(`<line x1="0" y1="${topY - 2}" x2="${W}" y2="${topY - 2}" stroke="#cbd5e1" stroke-width="1.2"/>`);
+
+      milestones.forEach((m) => {
+        const md = parseDate(m.date);
+        if (!md || md < bStart || md > bEnd) return;
+        const mx = xOf(md) + dayW * 0.85;
+        const anchor = mx > leftW + chartW - 48 ? "end" : (mx < leftW + 42 ? "start" : "middle");
+        svg.push(`<line x1="${mx.toFixed(1)}" y1="64" x2="${mx.toFixed(1)}" y2="${H - 14}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3" opacity="0.75"/>`);
+        svg.push(`<polygon points="${mx.toFixed(1)},56 ${(mx + 4.8).toFixed(1)},60.8 ${mx.toFixed(1)},65.6 ${(mx - 4.8).toFixed(1)},60.8" fill="#d97706" stroke="#ffffff" stroke-width="1"><title>${esc(m.name)} (${fmtMD(m.date)})</title></polygon>`);
+        svg.push(`<text x="${mx.toFixed(1)}" y="53.5" text-anchor="${anchor}" fill="#92400e" font-size="8.6" font-weight="700">${esc(m.name)}</text>`);
+      });
+
+      // 繪製各階段分群與每筆任務
+      let curRow = 0;
+      const barH = Math.max(12, rowH - 7);
+      const fontSizeTask = rowH >= 20 ? 10.3 : 9.4;
+
+      groups.forEach((g, gIdx) => {
+        const startY = topY + curRow * rowH;
+        const groupH = g.items.length * rowH;
+        const pv = phaseVisualOf(g.ph.name);
+
+        if (gIdx > 0) {
+          svg.push(`<line x1="0" y1="${startY}" x2="${W}" y2="${startY}" stroke="#cbd5e1" stroke-width="1.1"/>`);
+        }
+
+        // 最左側階段直色條＋階段名＋人天
+        svg.push(`<rect x="2" y="${startY + 2}" width="5.5" height="${Math.max(groupH - 4, 8)}" rx="2.8" fill="${pv.color}"/>`);
+        const midY = startY + groupH / 2;
+        const lines = [...pv.lines, `(${fmtEffort(g.ph.effort_pd)}${isEffortMode ? "天" : unitLabel})`];
+        if (g.items.length === 1) {
+          svg.push(`<text x="11" y="${midY + 3.4}" fill="${pv.color}" font-size="9.2" font-weight="800">${esc(pv.lines.join(""))}</text>`);
+        } else {
+          const lineGap = 11.2;
+          const firstLineY = midY - ((lines.length - 1) * lineGap) / 2 + 3.4;
+          lines.forEach((ln, li) => {
+            const isEffLine = li === lines.length - 1;
+            svg.push(`<text x="11" y="${(firstLineY + li * lineGap).toFixed(1)}" fill="${pv.color}" font-size="${isEffLine ? "8.8" : "9.5"}" font-weight="${isEffLine ? "600" : "800"}">${esc(ln)}</text>`);
+          });
+        }
+
+        // 每筆任務列（工作項目｜負責人｜開始–完成｜狀態｜甘特條）
+        g.items.forEach((t, tIdx) => {
+          const y = topY + curRow * rowH;
+          const cy = y + rowH / 2;
+          const st = ownerStyleOf(t.owner_label);
+          const sp = statusPillMap[t.status] || statusPillMap["未開始"];
+          const isMatch = highlightOwner === "ALL"
+            || t.owner_label === highlightOwner
+            || (highlightOwner !== "全員" && t.owner_label === "全員")
+            || (Array.isArray(t.assignees) && t.assignees.includes(highlightOwner));
+          const rowOpacity = isMatch ? "1" : "0.18";
+
+          if (tIdx > 0) {
+            svg.push(`<line x1="${phaseColW}" y1="${y}" x2="${W}" y2="${y}" stroke="#f1f5f9" stroke-width="0.9"/>`);
+          }
+
+          const wbsTxt = t.wbs ? `${t.wbs} ` : "";
+          const charW = (ch) => (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? fontSizeTask * 1.02 : fontSizeTask * 0.56);
+          const wbsW = Array.from(wbsTxt).reduce((s, ch) => s + charW(ch), 0);
+          const maxTitlePx = Math.max(120, taskColW - 14 - wbsW);
+          let shortTitle = "";
+          let accW = 0;
+          const rawTitle = t.title || "";
+          for (const ch of rawTitle) {
+            const cw = charW(ch);
+            if (accW + cw > maxTitlePx) {
+              shortTitle = shortTitle.slice(0, -1) + "…";
+              break;
+            }
+            shortTitle += ch;
+            accW += cw;
+          }
+          const dateRangeTxt = (t.start || t.end) ? `${fmtMD2(t.start)}–${fmtMD2(t.end)}` : "—";
+          const tip = `${t.wbs ? t.wbs + " " : ""}${t.title}｜負責人：${t.owner_label}｜期間：${dateRangeTxt}｜${t.effort_pd} ${unitLabel}｜進度 ${t.progress_pct}%（${t.status}）${t.delay_reason || t.note ? "｜" + (t.delay_reason || t.note) : ""}`;
+
+          svg.push(`<g class="task-gantt-row" opacity="${rowOpacity}" ${t.url ? `data-url="${esc(t.url)}" style="cursor:pointer;"` : ""}><title>${esc(tip)}</title>`);
+
+          // 1. 工作項目（左對齊：WBS + 任務名）
+          svg.push(`<text x="${colTaskX + 6}" y="${(cy + 3.5).toFixed(1)}" fill="#0f172a" font-size="${fontSizeTask}" font-weight="600"><tspan fill="#64748b" font-weight="700">${esc(wbsTxt)}</tspan>${esc(shortTitle)}</text>`);
+
+          // 2. 負責人（獨立色標膠囊欄）
+          const opW = 48, opH = 15;
+          const opX = colOwnerX + (ownerColW - opW) / 2;
+          const opY = cy - opH / 2;
+          svg.push(`<rect x="${opX.toFixed(1)}" y="${opY.toFixed(1)}" width="${opW}" height="${opH}" rx="7.5" fill="${st.bg}" stroke="${st.border}" stroke-width="0.9"/>`);
+          svg.push(`<circle cx="${(opX + 7).toFixed(1)}" cy="${cy.toFixed(1)}" r="2.5" fill="${st.dot}"/>`);
+          svg.push(`<text x="${(opX + 13).toFixed(1)}" y="${(cy + 3.3).toFixed(1)}" fill="${st.color}" font-size="9.4" font-weight="800">${esc(t.owner_label)}</text>`);
+
+          // 3. 開始日期–完成日期
+          svg.push(`<text x="${colDateX + dateColW / 2}" y="${(cy + 3.4).toFixed(1)}" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="600">${esc(dateRangeTxt)}</text>`);
+
+          // 4. 狀態（獨立色標膠囊欄：完成／進行中／落後／超前／未開始）
+          const spW = 50, spH = 15;
+          const spX = colStatusX + (statusColW - spW) / 2;
+          const spY = cy - spH / 2;
+          svg.push(`<rect x="${spX.toFixed(1)}" y="${spY.toFixed(1)}" width="${spW}" height="${spH}" rx="7.5" fill="${sp.bg}" stroke="${sp.border}" stroke-width="0.9"/>`);
+          svg.push(`<text x="${(colStatusX + statusColW / 2).toFixed(1)}" y="${(cy + 3.3).toFixed(1)}" text-anchor="middle" fill="${sp.color}" font-size="9.3" font-weight="800">${esc(t.status)}</text>`);
+
+          // 5. 時間軸甘特條（負責人四色：淺底計畫期＋深色已完成比例）
+          const s = parseDate(t.start);
+          const e = parseDate(t.end);
+          if (s && e) {
+            const clampedS = s < bStart ? bStart : s;
+            const clampedE = e > bEnd ? bEnd : e;
+            const bx = xOf(clampedS) + 1;
+            const bw = Math.max((daysBetween(clampedS, clampedE) + 1) * dayW - 2, 10);
+            const by = cy - barH / 2;
+            const fillW = Math.max(0, (bw * t.progress_pct) / 100);
+            const isLate = t.status === "落後";
+
+            svg.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="${st.bg}" stroke="${isLate ? "#dc2626" : st.dot}" stroke-width="${isLate ? "1.9" : "1.1"}"/>`);
+            if (fillW > 1.5) {
+              svg.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${fillW.toFixed(1)}" height="${barH}" rx="4" fill="${st.dot}"/>`);
+              if (isLate) {
+                svg.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="none" stroke="#dc2626" stroke-width="1.9"/>`);
+              }
+            }
+
+            // 進度條內直接顯示完成度百分比（100% 與尚未完成之 % 皆顯示於條內）
+            const pctVal = Math.round(Number(t.progress_pct || 0));
+            const pctTxt = `${pctVal}%`;
+            const pctFontSize = bw < 36 ? 8.2 : 9.1;
+            let pctX = bx + bw / 2;
+            let pctFill = st.color;
+            if (pctVal >= 65) {
+              pctX = bx + bw / 2;
+              pctFill = "#ffffff";
+            } else if (pctVal > 0 && fillW >= 30) {
+              pctX = bx + fillW / 2;
+              pctFill = "#ffffff";
+            } else if (pctVal > 0 && (bw - fillW) >= 30) {
+              pctX = bx + fillW + (bw - fillW) / 2;
+              pctFill = st.color;
+            } else {
+              pctX = bx + bw / 2;
+              pctFill = pctVal >= 50 ? "#ffffff" : st.color;
+            }
+            svg.push(`<text x="${pctX.toFixed(1)}" y="${(cy + 3.2).toFixed(1)}" text-anchor="middle" fill="${pctFill}" font-size="${pctFontSize}" font-weight="800">${pctTxt}</text>`);
+
+            // 甘特條右側：負責人姓名（落後時加註警示，不加打勾或重複百分比）
+            const rightLbl = isLate ? `${t.owner_label} ⚠ 落後` : t.owner_label;
+            const rightColor = isLate ? "#dc2626" : st.color;
+            svg.push(`<text x="${(bx + bw + 5).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" fill="${rightColor}" font-size="9.8" font-weight="800">${esc(rightLbl)}</text>`);
+          }
+
+          svg.push(`</g>`);
+          curRow += 1;
+        });
+      });
+
+      // 今日紅線
+      if (todayD >= bStart && todayD <= bEnd) {
+        const tx = xOf(todayD) + dayW / 2;
+        svg.push(`<line x1="${tx.toFixed(1)}" y1="42" x2="${tx.toFixed(1)}" y2="${H - 13}" stroke="#dc2626" stroke-width="1.8"/>`);
+        svg.push(`<text x="${(tx + 4).toFixed(1)}" y="${H - 3}" fill="#dc2626" font-size="10" font-weight="800">今天 ${fmtMD(meta.today)}</text>`);
+      }
+
+      svg.push(`</svg>`);
+      const wrap = document.getElementById("ganttSvgWrap");
+      wrap.innerHTML = svg.join("");
+      wrap.querySelectorAll(".task-gantt-row[data-url]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const url = el.getAttribute("data-url");
+          if (url) window.open(url, "_blank", "noopener");
+        });
+      });
     }
 
     function renderPhaseGanttSVG(phases, milestones, meta, unitLabel) {
@@ -1609,13 +2179,13 @@
       const todayD = parseDate(meta.today);
       const totalDays = Math.max(daysBetween(bStart, bEnd) + 1, 1);
 
-      const leftW = 228;
-      const rightW = 148;
-      const chartW = 860;
+      const leftW = 262;
+      const rightW = 144;
+      const chartW = 830;
       const W = leftW + chartW + rightW;
-      const topY = 92;
-      const rowH = 54;
-      const H = topY + Math.max(phases.length, 1) * rowH + 26;
+      const topY = 86;
+      const rowH = 58;
+      const H = topY + Math.max(phases.length, 1) * rowH + 24;
       const dayW = chartW / totalDays;
       const xOf = (d) => leftW + daysBetween(bStart, d) * dayW;
 
@@ -1677,10 +2247,34 @@
         svg.push(`<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${isSelected ? "#eff6ff" : (idx % 2 === 0 ? "#ffffff" : "#f8fafc")}" />`);
         svg.push(`<line x1="0" y1="${y + rowH}" x2="${W}" y2="${y + rowH}" stroke="#e2e8f0" stroke-width="1"/>`);
 
-        // 左側階段標籤＋人天
-        svg.push(`<rect x="6" y="${y + 8}" width="5" height="${rowH - 16}" rx="2.5" fill="${lm.color}"/>`);
-        svg.push(`<text x="18" y="${cy - 4}" fill="#0f172a" font-size="12.5" font-weight="700">${esc(ph.name)}</text>`);
-        svg.push(`<text x="18" y="${cy + 13}" fill="#64748b" font-size="10.8">${ph.task_count} 項任務 · ${ph.effort_pd} ${unitLabel}（${fmtMD(ph.start)}–${fmtMD(ph.end)}）</text>`);
+        // 左側階段標籤＋人天＋負責人色標
+        svg.push(`<rect x="6" y="${y + 7}" width="5" height="${rowH - 14}" rx="2.5" fill="${lm.color}"/>`);
+        svg.push(`<text x="18" y="${y + 18}" fill="#0f172a" font-size="12.2" font-weight="700">${esc(ph.name)}</text>`);
+        svg.push(`<text x="18" y="${y + 32}" fill="#64748b" font-size="10.2">${ph.task_count} 項 · ${ph.effort_pd} ${unitLabel}（${fmtMD(ph.start)}–${fmtMD(ph.end)}）</text>`);
+
+        // 負責人小膠囊（依預估人天排序；空間足夠顯示人天，多於 3 人自動精簡為姓名避免擁擠）
+        const phOwners = ph.owners || [];
+        const estTextW = (txt) => Array.from(txt).reduce((w, ch) => w + (/[\u4e00-\u9fff]/.test(ch) ? 9.6 : 5.6), 0);
+        const buildPillLabel = (o, withEff) => {
+          if (!withEff) return o.name;
+          const effTxt = meta.weighting_mode === "effort_pd" ? `${fmtEffort(o.effort_pd)}天` : `${o.task_count}項`;
+          return `${o.name} ${effTxt}`;
+        };
+        const fullWidth = phOwners.reduce((sum, o) => sum + estTextW(buildPillLabel(o, true)) + 20, 0) + Math.max(0, phOwners.length - 1) * 4;
+        const showEffOnPill = fullWidth <= (leftW - 26);
+        let pillX = 18;
+        const pillY = y + 38;
+        phOwners.forEach((o) => {
+          const st = ownerStyleOf(o.name);
+          const lbl = buildPillLabel(o, showEffOnPill);
+          const pw = Math.round(estTextW(lbl) + 18);
+          if (pillX + pw > leftW - 6) return;
+          svg.push(`<g><title>${esc(o.name)}：${o.task_count} 項，${o.earned_pd}/${o.effort_pd} ${unitLabel}（${o.progress_pct}%）</title>`);
+          svg.push(`<rect x="${pillX}" y="${pillY}" width="${pw}" height="15" rx="7.5" fill="${st.bg}" stroke="${st.border}" stroke-width="0.9"/>`);
+          svg.push(`<circle cx="${pillX + 6.5}" cy="${pillY + 7.5}" r="2.6" fill="${st.dot}"/>`);
+          svg.push(`<text x="${pillX + 12}" y="${pillY + 10.8}" fill="${st.color}" font-size="9.4" font-weight="700">${esc(lbl)}</text></g>`);
+          pillX += pw + 4;
+        });
 
         // 甘特條
         const s = parseDate(ph.start);
@@ -1726,32 +2320,94 @@
       wrap.querySelectorAll(".phase-row").forEach((el) => {
         el.addEventListener("click", () => {
           const phName = el.getAttribute("data-phase");
+          selectedOwnerDrill = null;
           selectedPhaseDrill = selectedPhaseDrill === phName ? null : phName;
           renderPhaseGanttSVG(activeData.phases, activeData.milestones, activeData.meta, unitLabel);
+          renderPresentationOwnerStrip(activeData.tasks, activeData.meta, unitLabel);
           renderDrilldown();
+        });
+      });
+    }
+
+    function renderPresentationOwnerStrip(tasks, meta, unitLabel) {
+      const wrap = document.getElementById("ownerStrip");
+      if (!wrap) return;
+      const members = ["Kelly", "Mars", "Tim"];
+      const teamSize = meta.team_size || members.length;
+      const sharedTasks = tasks.filter((t) => t.owner_label === "全員");
+      const sharedTotal = sharedTasks.reduce((s, t) => s + t.effort_pd, 0);
+      const sharedEarned = sharedTasks.reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+
+      wrap.innerHTML = members.map((m) => {
+        const prof = MEMBER_PROFILES[m] || { shortRole: "", color: "#2563eb" };
+        const solo = tasks.filter((t) => t.owner_label === m);
+        const soloPd = solo.reduce((s, t) => s + t.effort_pd, 0);
+        const soloEarned = solo.reduce((s, t) => s + (t.effort_pd * t.progress_pct) / 100, 0);
+        const totalPd = soloPd + sharedTotal / teamSize;
+        const earnedPd = soloEarned + sharedEarned / teamSize;
+        const donePct = totalPd > 0 ? Math.round((earnedPd / totalPd) * 100) : 0;
+
+        const mineAll = tasks.filter((t) => t.owner_label === m || t.owner_label === "全員" || (Array.isArray(t.assignees) && t.assignees.includes(m)));
+        const nDone = mineAll.filter((t) => t.status === "完成" || t.status === "超前").length;
+        const nDoing = mineAll.filter((t) => t.status === "進行中").length;
+        const nLate = mineAll.filter((t) => t.status === "落後").length;
+        return `
+          <div class="owner-strip-card" data-owner-personal="${m}" style="border-left-color:${prof.color};" title="點選切換至 ${m} 個人進度週報">
+            <div class="owner-strip-top">
+              <span class="owner-strip-name">
+                <span style="color:${prof.color};">${m}</span>
+                <span class="owner-strip-slice">${esc(prof.shortRole)}</span>
+              </span>
+              <span class="owner-strip-stat" style="color:${prof.color};">${donePct}%</span>
+            </div>
+            <div class="owner-strip-bar"><span style="width:${donePct}%;background:${prof.color};"></span></div>
+            <div class="owner-strip-sub">
+              <span>${earnedPd.toFixed(1)} / ${totalPd.toFixed(1)} ${unitLabel}（含共同均攤）</span>
+              <span>${nLate > 0 ? `<b style="color:var(--red);">落後 ${nLate}</b>` : `完成 ${nDone} · 進行 ${nDoing}`}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      wrap.querySelectorAll(".owner-strip-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const m = card.getAttribute("data-owner-personal");
+          if (m) {
+            selectedMember = m;
+            setMode("personal");
+            renderPersonal();
+          }
         });
       });
     }
 
     function renderDrilldown() {
       const box = document.getElementById("drilldownBox");
-      if (!selectedPhaseDrill) {
+      if (!selectedPhaseDrill && !selectedOwnerDrill) {
         box.classList.remove("open");
         return;
       }
-      const list = activeData.tasks.filter((t) => t.phase === selectedPhaseDrill);
-      document.getElementById("drilldownTitle").textContent = `階段細項展開：${selectedPhaseDrill}（共 ${list.length} 項）`;
+      let list = [];
+      if (selectedPhaseDrill) {
+        list = activeData.tasks.filter((t) => t.phase === selectedPhaseDrill);
+        document.getElementById("drilldownTitle").textContent = `階段細項展開：${selectedPhaseDrill}（共 ${list.length} 項）`;
+      } else {
+        list = activeData.tasks.filter((t) => t.owner_label === selectedOwnerDrill || t.owner_label === "全員" || (Array.isArray(t.assignees) && t.assignees.includes(selectedOwnerDrill)));
+        document.getElementById("drilldownTitle").textContent = `負責人細項展開：${selectedOwnerDrill}（共 ${list.length} 項，含全員共同任務）`;
+      }
       document.getElementById("drilldownTable").innerHTML = `
         <table>
-          <thead><tr><th>WBS</th><th>任務</th><th>負責人</th><th>期間</th><th>人天</th><th>進度</th><th>狀態</th><th>說明</th></tr></thead>
+          <thead><tr><th>WBS</th><th>階段</th><th>任務</th><th>負責人</th><th>期間</th><th>人天</th><th>進度</th><th>狀態</th><th>說明</th></tr></thead>
           <tbody>
             ${list.map((t) => {
               const sm = STATUS_META[t.status] || STATUS_META["未開始"];
+              const oc = OWNER_COLORS[t.owner_label] || "#334155";
               return `<tr>
                 <td><b>${esc(t.wbs || "—")}</b></td>
+                <td style="color:var(--text-muted);font-size:11.5px;">${esc(t.phase)}</td>
                 <td>${t.url ? `<a class="issue-link" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
-                <td>${esc(t.owner_label)}</td>
-                <td>${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+                <td><b style="color:${oc}">${esc(t.owner_label)}</b></td>
+                <td style="white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}</td>
                 <td>${t.effort_pd}</td>
                 <td><b>${t.progress_pct}%</b></td>
                 <td><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
@@ -1764,7 +2420,8 @@
       box.classList.add("open");
     }
 
-    function renderPhaseCards(phases, unitLabel) {
+    function renderPhaseCards(phases, unitLabel, meta) {
+      const isEffortMode = !meta || meta.weighting_mode === "effort_pd";
       document.getElementById("phaseCards").innerHTML = phases.map((ph) => {
         const isInProgressNormal = ph.risk_light === "green" && ph.progress_pct < 100;
         const lm = isInProgressNormal
@@ -1772,6 +2429,14 @@
           : (LIGHT_META[ph.risk_light] || LIGHT_META.gray);
         const badgeLabel = ph.progress_pct >= 100 ? "完成" : lm.label;
         const badgeStyle = isInProgressNormal ? `style="background:#dbeafe;color:#1d4ed8;"` : "";
+        const showOwnerPct = ph.progress_pct > 0 && ph.progress_pct < 100;
+        const ownerChipsHtml = (ph.owners || []).map((o) => {
+          const st = ownerStyleOf(o.name);
+          const effTxt = isEffortMode ? `${fmtEffort(o.effort_pd)}天` : `${o.task_count}項`;
+          const lbl = showOwnerPct ? `${o.name} ${effTxt}·${o.progress_pct}%` : `${o.name} ${effTxt}`;
+          return `<span class="owner-chip" style="background:${st.bg};color:${st.color};border-color:${st.border};" title="${esc(o.name)}：${o.task_count} 項，${o.earned_pd}/${o.effort_pd} ${unitLabel}（${o.progress_pct}%）"><span class="owner-dot" style="background:${st.dot};"></span>${esc(lbl)}</span>`;
+        }).join("");
+
         return `
           <div class="phase-card light-${ph.risk_light}">
             <div class="phase-card-top">
@@ -1785,6 +2450,7 @@
               <span><b>${ph.progress_pct.toFixed(1)}%</b>（${ph.earned_pd} / ${ph.effort_pd} ${unitLabel}）</span>
               <span>${fmtMD(ph.start)} – ${fmtMD(ph.end)}</span>
             </div>
+            <div class="phase-owners">${ownerChipsHtml}</div>
             <div class="phase-card-reason">${esc(ph.risk_reason)}</div>
           </div>
         `;
@@ -1913,7 +2579,7 @@
                   <div style="font-size:10.5px;color:var(--text-muted);">${esc(r.plan_b)}</div>
                 </td>
                 <td style="padding:5px 4px;text-align:center;"><span class="pill ${cls}">${score}</span></td>
-                <td style="padding:5px 6px;font-size:10.5px;color:#475569;white-space:nowrap;"><b>${esc(r.owner)}</b><br/>${esc(r.decision_date)}</td>
+                <td style="padding:5px 6px;font-size:10.5px;color:#475569;white-space:nowrap;"><b style="color:${OWNER_COLORS[r.owner] || "#334155"}">${esc(r.owner)}</b><br/>${esc(r.decision_date)}</td>
               </tr>`;
             }).join("")}
           </tbody>
@@ -2380,6 +3046,17 @@
     document.getElementById("btnPresentation").addEventListener("click", () => setMode("presentation"));
     document.getElementById("btnInternal").addEventListener("click", () => setMode("internal"));
     document.getElementById("btnPersonal").addEventListener("click", () => setMode("personal"));
+    document.getElementById("btnGanttTasks").addEventListener("click", () => {
+      presentationGanttView = "tasks";
+      selectedPhaseDrill = null;
+      selectedOwnerDrill = null;
+      renderPresentation();
+    });
+    document.getElementById("btnGanttPhases").addEventListener("click", () => {
+      presentationGanttView = "phases";
+      highlightOwner = "ALL";
+      renderPresentation();
+    });
     document.getElementById("btnPrintPersonal").addEventListener("click", () => {
       syncPrintMode("personal");
       window.print();
@@ -2396,6 +3073,7 @@
     document.getElementById("personalEnd").addEventListener("change", onPersonalDateChange);
     document.getElementById("btnCloseDrilldown").addEventListener("click", () => {
       selectedPhaseDrill = null;
+      selectedOwnerDrill = null;
       renderPresentation();
     });
     document.getElementById("filterPhase").addEventListener("change", (e) => {
@@ -2456,6 +3134,7 @@
         activeData = parsed;
         isSimulated = false;
         selectedPhaseDrill = null;
+        selectedOwnerDrill = null;
         document.getElementById("simBanner").classList.remove("visible");
         setSourceBadge("local", `本機資料 · ${file.name}`);
         renderAll();
