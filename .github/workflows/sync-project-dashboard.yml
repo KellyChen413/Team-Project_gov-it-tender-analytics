@@ -508,6 +508,28 @@ jobs:
               late_codes = [t["wbs"] or f"#{t['issue_number']}" for t in grp if t["status"] == "落後"]
               delayed_notes = [t["delay_reason"] for t in grp if t["delay_reason"]]
 
+              owner_map = {}
+              for t in grp:
+                  key = t.get("owner_label") or "未指派"
+                  rec = owner_map.setdefault(key, {"name": key, "effort_pd": 0.0, "earned_pd": 0.0, "task_count": 0})
+                  rec["effort_pd"] += t["effort_pd"]
+                  rec["earned_pd"] += t["effort_pd"] * t["progress_pct"] / 100.0
+                  rec["task_count"] += 1
+              owner_order = ["Kelly", "Mars", "Tim", "全員"]
+              phase_owners = sorted(
+                  [
+                      {
+                          "name": o["name"],
+                          "effort_pd": round(o["effort_pd"], 2),
+                          "earned_pd": round(o["earned_pd"], 2),
+                          "task_count": o["task_count"],
+                          "progress_pct": round(o["earned_pd"] / o["effort_pd"] * 100.0) if o["effort_pd"] > 0 else 0,
+                      }
+                      for o in owner_map.values()
+                  ],
+                  key=lambda o: (-o["effort_pd"], owner_order.index(o["name"]) if o["name"] in owner_order else 99),
+              )
+
               if counts["落後"] > 0:
                   risk_light = "red"
                   risk_reason = f"{counts['落後']} 項落後（{'、'.join(late_codes[:5])}）"
@@ -537,6 +559,7 @@ jobs:
                   "risk_reason": risk_reason,
                   "task_count": len(grp),
                   "status_counts": counts,
+                  "owners": phase_owners,
               })
 
           # 5. 專案整體指標與每日 S 曲線
