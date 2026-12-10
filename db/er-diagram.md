@@ -1,4 +1,4 @@
-# ER 圖（草稿 v2.1，2026-12-09）
+# ER 圖（草稿 v2.2，2026-12-10）
 
 PostgreSQL：一個資料庫 `tender_db`，內含 staging / core / ops 三個 schema。
 
@@ -11,9 +11,9 @@ erDiagram
     INGEST_RUN ||--o{ LOAD_ISSUE_LOG : "記錄問題"
     INGEST_RUN {
         int run_id PK
-        varchar source_name "pcc/g0v/gcis"
+        varchar source_name "pcc/pcc_tender/g0v/gcis"
         varchar source_file
-        char file_md5
+        char source_md5 "檔案或資料夾指紋"
         int row_count
         varchar status "running/success/failed"
         timestamptz started_at
@@ -23,7 +23,7 @@ erDiagram
         int issue_id PK
         int run_id FK
         varchar severity "error/warning"
-        varchar log_type
+        varchar log_type "含 ubn_corrected"
         varchar ref_key
         text message
     }
@@ -40,11 +40,17 @@ erDiagram
         text job_number
         jsonb payload
     }
+    RAW_PCC_TENDER {
+        int raw_id PK
+        text 機關名稱
+        text 標案案號
+        text 招標公告編號 "11 欄原樣，全部 TEXT"
+    }
     RAW_GCIS_COMPANY {
         int raw_id PK
         text ubn
         text query_status
-        jsonb payload "不含負責人"
+        jsonb payload "不含負責人、地址"
     }
 
     %% ---------- core ----------
@@ -65,15 +71,15 @@ erDiagram
         varchar category_name
     }
     TENDER_CASE {
-        varchar tender_id PK "agency_code:case_no，自動算出"
+        varchar tender_id PK "agency_code|case_no，自動算出"
         varchar agency_code FK
         varchar case_no
         varchar title
         varchar category_code FK
         varchar tender_method
-        numeric budget_amount "招標公告預算"
-        date tender_announce_date
-        boolean has_tender_notice "NULL=還沒查"
+        date tender_announce_date "第一次招標公告日"
+        date bid_deadline "截止投標"
+        varchar tender_notice_status "found/pending/not_applicable/not_found"
     }
     AWARD {
         varchar notice_no PK "決標公告編號"
@@ -94,7 +100,7 @@ erDiagram
     AWARD_FLAG {
         varchar notice_no PK, FK
         varchar flag_code PK, FK
-        text detail
+        text detail "僅 2 種旗標必填"
     }
     VENDOR {
         char vendor_ubn PK "00000000=佔位"
@@ -112,10 +118,9 @@ erDiagram
     AWARD_VENDOR {
         varchar notice_no PK, FK
         smallint seq PK
-        char vendor_ubn FK
+        char vendor_ubn FK "已改正打錯的統編"
         varchar vendor_name_raw
-        varchar vendor_ubn_raw
-        char suggested_ubn
+        varchar vendor_ubn_raw "公告原值"
         varchar name_match
     }
 ```

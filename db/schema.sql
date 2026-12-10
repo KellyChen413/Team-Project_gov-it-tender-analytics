@@ -17,16 +17,20 @@ CREATE SCHEMA IF NOT EXISTS ops;
 -- 每次匯入一列
 CREATE TABLE ops.ingest_run (
     run_id        INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    source_name   VARCHAR(20)  NOT NULL,          -- pcc / g0v / gcis
+    source_name   VARCHAR(20)  NOT NULL,          -- pcc / pcc_tender / g0v / gcis
     source_file   VARCHAR(200),                   -- 匯入的檔名
-    file_md5      CHAR(32),                       -- 檔案指紋，發現同一檔重複匯入
+    source_md5    CHAR(32),                       -- 來源指紋，發現同一來源重複匯入（算法見下方 COMMENT）
     row_count     INTEGER,                        -- 匯入幾列
     status        VARCHAR(10)  NOT NULL DEFAULT 'running',
     started_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     finished_at   TIMESTAMPTZ,
-    CONSTRAINT ck_run_source CHECK (source_name IN ('pcc', 'g0v', 'gcis')),
+    CONSTRAINT ck_run_source CHECK (source_name IN ('pcc', 'pcc_tender', 'g0v', 'gcis')),
     CONSTRAINT ck_run_status CHECK (status IN ('running', 'success', 'failed'))
 );
+COMMENT ON COLUMN ops.ingest_run.source_md5 IS
+    '來源是單一檔案：該檔的 MD5。來源是資料夾（g0v）：manifest MD5，'
+    '只納入 *.json、排除隱藏檔，依相對路徑排序，每檔一行「相對路徑<TAB>檔案MD5<LF>」，'
+    '再對整段文字（UTF-8）算 MD5。只用來偵測內容變動，不是資安用途。';
 
 -- 匯入時發現的問題：error = 被擋下；warning = 有匯入但要注意
 CREATE TABLE ops.load_issue_log (
@@ -39,7 +43,8 @@ CREATE TABLE ops.load_issue_log (
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT ck_issue_severity CHECK (severity IN ('error', 'warning')),
     CONSTRAINT ck_issue_type CHECK (log_type IN
-        ('rejected', 'orphan_award', 'placeholder_vendor', 'unmapped_note'))
+        ('rejected', 'orphan_award', 'placeholder_vendor', 'unmapped_note',
+         'ubn_corrected'))
 );
 
 -- =====================================================================
@@ -98,6 +103,26 @@ CREATE TABLE staging.raw_gcis_company (
         OR NOT jsonb_path_exists(payload, '$.**.Responsible_Name'))
 );
 
+-- 採購網「標的分類查詢」的招標公告列表：一則公告（一次傳輸的最新版本）一列，欄名照來源
+-- 列表上每次傳輸只顯示最新版本；第一次公告被更正時，這裡只看得到更正公告與更正日
+CREATE TABLE staging.raw_pcc_tender (
+    raw_id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source_file       VARCHAR(200) NOT NULL,
+    loaded_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    "分類"             TEXT,
+    "機關名稱"         TEXT,
+    "標案案號"         TEXT,
+    "是否更正"         TEXT,
+    "標案名稱"         TEXT,
+    "傳輸次數"         TEXT,
+    "招標方式"         TEXT,
+    "公告日期"         TEXT,
+    "截止投標"         TEXT,
+    "預算金額"         TEXT,
+    "招標公告編號"     TEXT
+);
+CREATE INDEX ix_raw_pcc_tender_case ON staging.raw_pcc_tender ("機關名稱", "標案案號");
+
 -- =====================================================================
 -- core：清洗後資料
 -- =====================================================================
@@ -126,12 +151,26 @@ CREATE TABLE core.tender_case (
     title          VARCHAR(300) NOT NULL,
     category_code  VARCHAR(3)   NOT NULL REFERENCES core.category (category_code),
     tender_method  VARCHAR(50),                   -- 招標方式
-    budget_amount  NUMERIC(18,2),                 -- 招標公告上的預算，抓到招標公告後才有
-    tender_announce_date DATE,                    -- 招標公告日，抓到後才有；算招標到決標天數
-    has_tender_notice BOOLEAN,                    -- 有招標公告 / 沒有 / NULL = 還沒查
+    -- 第一次招標公告：傳輸次數最小的那一則，排除更正公告（規則見設計說明）
+    tender_announce_date DATE,                    -- 第一次招標公告日；只有 found 才有值
+    bid_deadline   DATE,                          -- 同一則公告的截止投標日；只有 found 才有值
+    tender_notice_status VARCHAR(20) NOT NULL,    -- found / pending / not_applicable / not_found
+    -- 招標公告的預算、公告日還沒抓，不放空欄；之後另建一對多的招標公告表（見設計說明 5.1）
     CONSTRAINT ck_tender_no_separator CHECK (position('|' in agency_code) = 0
                                          AND position('|' in case_no) = 0),
-    CONSTRAINT ck_tender_budget CHECK (budget_amount IS NULL OR budget_amount >= 0)
+    -- found：取得第一次招標公告；pending：第一次公告已被更正，原公告日待查明細頁；
+    -- not_applicable：限制性招標（未經公開評選或公開徵求），本來就沒有招標公告；
+    -- not_found：應該有招標公告但沒查到
+    CONSTRAINT ck_tender_notice_status CHECK (tender_notice_status IN
+        ('found', 'pending', 'not_applicable', 'not_found')),
+    -- 日期只有 found 才有值，其他狀態一律為 NULL，空值的原因由狀態說明
+    CONSTRAINT ck_tender_notice_dates CHECK (
+        (tender_notice_status = 'found')
+            = (tender_announce_date IS NOT NULL AND bid_deadline IS NOT NULL)
+        AND (tender_notice_status = 'found'
+             OR (tender_announce_date IS NULL AND bid_deadline IS NULL))),
+    CONSTRAINT ck_tender_deadline_order CHECK (bid_deadline IS NULL
+        OR tender_announce_date IS NULL OR bid_deadline >= tender_announce_date)
 );
 
 -- 決標公告：一則一列（分批決標時一個標案有多則）
@@ -161,7 +200,10 @@ CREATE TABLE core.award_flag (
     notice_no      VARCHAR(20)  NOT NULL REFERENCES core.award (notice_no) ON DELETE CASCADE,
     flag_code      VARCHAR(30)  NOT NULL REFERENCES core.flag_type (flag_code),
     detail         TEXT,                          -- 例如分類不符時放公告內文分類 886
-    PRIMARY KEY (notice_no, flag_code)
+    PRIMARY KEY (notice_no, flag_code),
+    -- 只有這兩種旗標有細節，而且一定要有；其他旗標不准填
+    CONSTRAINT ck_flag_detail CHECK (
+        (flag_code IN ('category_mismatch', 'unmapped_note')) = (detail IS NOT NULL))
 );
 
 -- 廠商：統編為主鍵；無效統編掛在佔位廠商 00000000
@@ -201,9 +243,9 @@ CREATE TABLE core.award_vendor (
     notice_no        VARCHAR(20)  NOT NULL REFERENCES core.award (notice_no) ON DELETE CASCADE,
     seq              SMALLINT     NOT NULL,       -- 當次在公告中的順序
     vendor_ubn       CHAR(8)      NOT NULL REFERENCES core.vendor (vendor_ubn),
+                                                  -- 清洗後的統編；人工確認打錯的已改成正確值
     vendor_name_raw  VARCHAR(150) NOT NULL,       -- 公告上的原始名稱
-    vendor_ubn_raw   VARCHAR(150),                -- 公告上的原始統編（非 8 碼也照存）
-    suggested_ubn    CHAR(8),                     -- 檢查碼不過時的建議統編，只供參考
+    vendor_ubn_raw   VARCHAR(150),                -- 公告上的原始統編（非 8 碼、打錯的都照存）
     name_match       VARCHAR(20),                 -- NULL = 商工未查到
     PRIMARY KEY (notice_no, seq),
     CONSTRAINT ck_av_name_match CHECK (name_match IS NULL OR name_match IN
