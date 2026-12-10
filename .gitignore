@@ -169,8 +169,8 @@ conda-meta/
 # Rope project settings
 .ropeproject
 
-# mkdocs/Zensical documentation
-/site
+# mkdocs/Zensical documentation（本專案 site/ 用於 GitHub Pages 儀表板，不忽略）
+# /site
 
 # mypy
 .mypy_cache/

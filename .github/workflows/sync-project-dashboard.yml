@@ -1,0 +1,640 @@
+name: Sync GitHub Project to Dashboard
+
+on:
+  schedule:
+    # 每 3 小時自動同步一次（UTC，對應台灣時間 08:00、11:00、14:00、17:00、20:00、23:00 等）
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned]
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/sync-project-dashboard.yml'
+
+# 官方 Pages 部署所需最小權限（不對 repo 進行任何 git push，完全相容 main 分支保護）
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 避免連續開關 Issue 時重複排隊浪費資源
+concurrency:
+  group: pages-project-dashboard
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    env:
+      PROJECT_OWNER: KellyChen413
+      PROJECT_NUMBER: '9'
+      PROJECT_TITLE: 'gov-it-tender-analytics（政府資訊標案分析）'
+      BASELINE_START: '2026-12-01'
+      BASELINE_END: '2026-12-28'
+      WEEKLY_CAPACITY_PD: '2.0'
+      TEAM_SIZE: '3'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch GitHub Project (v2) via GraphQL and build _site/data.json
+        env:
+          PROJECT_READ_TOKEN: ${{ secrets.PROJECT_READ_TOKEN }}
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/index.html
+
+          python3 - <<'PYEOF'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+          from datetime import date, datetime, timedelta, timezone
+
+          TZ_TW = timezone(timedelta(hours=8))
+          TODAY = datetime.now(TZ_TW).date()
+
+          TOKEN = os.environ.get("PROJECT_READ_TOKEN", "").strip()
+          if not TOKEN:
+              sys.exit(
+                  "ERROR: 缺少 Secret PROJECT_READ_TOKEN。"
+                  "請到 Repo Settings -> Secrets and variables -> Actions 新增 Classic PAT（勾選 read:project）。"
+              )
+
+          OWNER = os.environ["PROJECT_OWNER"]
+          PROJECT_NUMBER = int(os.environ["PROJECT_NUMBER"])
+          PROJECT_TITLE = os.environ.get("PROJECT_TITLE", "Project Dashboard")
+          BASELINE_START = date.fromisoformat(os.environ["BASELINE_START"])
+          BASELINE_END = date.fromisoformat(os.environ["BASELINE_END"])
+          WEEKLY_CAP_PD = float(os.environ.get("WEEKLY_CAPACITY_PD", "2.0"))
+          TEAM_SIZE = int(os.environ.get("TEAM_SIZE", "3"))
+
+          LOGIN_MAP = {
+              "KellyChen413": "Kelly",
+              "marslinof24": "Mars",
+              "Nigmaa": "Tim",
+          }
+
+          MILESTONES = [
+              {"id": "M0", "name": "M0 契約凍結", "date": "2026-12-02"},
+              {"id": "M1", "name": "M1 三源資料", "date": "2026-12-07"},
+              {"id": "M2", "name": "M2 清洗入庫", "date": "2026-12-14"},
+              {"id": "M3", "name": "M3 接真實資料", "date": "2026-12-21"},
+              {"id": "M4", "name": "M4 Code Freeze", "date": "2026-12-24"},
+              {"id": "M5", "name": "M5 交付發表", "date": "2026-12-28"},
+          ]
+
+          # 專案風險登錄表（依據規劃書第八節：>=15 紅燈、8–14 黃燈、<=7 綠燈）
+          RISKS = [
+              {
+                  "id": "R1",
+                  "title": "跨專案排程衝突致 API／儀表板延遲",
+                  "likelihood": 4,
+                  "impact": 4,
+                  "owner": "Kelly",
+                  "decision_date": "12/17、12/21",
+                  "plan_b": "契約凍結與 Mock 先行；設主責與備援；優先保核心功能",
+              },
+              {
+                  "id": "R2",
+                  "title": "政府採購網爬蟲限流或封鎖",
+                  "likelihood": 4,
+                  "impact": 3,
+                  "owner": "Mars",
+                  "decision_date": "12/07（已緩解）",
+                  "plan_b": "降速與快取；改手動匯入並以 g0v 為主要來源",
+              },
+              {
+                  "id": "R3",
+                  "title": "Failover 切換失敗或雲端資源超支",
+                  "likelihood": 3,
+                  "impact": 4,
+                  "owner": "Tim",
+                  "decision_date": "12/18",
+                  "plan_b": "定期 pg_dump 備份還原演練；免費方案並設預算警示",
+              },
+              {
+                  "id": "R4",
+                  "title": "三源資料格式不一拖累清洗入庫",
+                  "likelihood": 3,
+                  "impact": 3,
+                  "owner": "Mars",
+                  "decision_date": "12/12",
+                  "plan_b": "優先入庫可解析 80%，異常記 ops.load_issue_log 並註明涵蓋率",
+              },
+          ]
+
+          PHASE_ORDER = [
+              "0. 啟動與契約",
+              "1. 三源收集",
+              "2. 清洗與 DB",
+              "3. API 與儀表板",
+              "4. 整合與交付",
+              "貫穿管理",
+          ]
+
+          # 欄位名稱同義詞對照（中文為主、英文防呆）
+          FIELD_ALIASES = {
+              "start": ("計畫開始", "開始日期", "開始", "Start Date", "Start"),
+              "end": ("計畫結束", "預計完成日", "結束日期", "結束", "Target Date", "End Date", "End"),
+              "status": ("狀態", "Status"),
+              "phase": ("階段", "Phase"),
+              "progress": ("進度", "完成度", "Progress", "Progress (%)"),
+              "effort": ("預估人天", "人天", "Effort", "Effort (PD)"),
+              "delay_reason": ("延期原因", "延遲原因", "Delay Reason"),
+              "note": ("備註", "說明", "Note"),
+          }
+
+          QUERY = """
+          query($owner: String!, $number: Int!, $cursor: String) {
+            user(login: $owner) {
+              projectV2(number: $number) {
+                title
+                url
+                items(first: 100, after: $cursor) {
+                  pageInfo {
+                    hasNextPage
+                    endCursor
+                  }
+                  nodes {
+                    id
+                    isArchived
+                    content {
+                      __typename
+                      ... on Issue {
+                        number
+                        title
+                        url
+                        state
+                        assignees(first: 10) {
+                          nodes { login name }
+                        }
+                        milestone { title dueOn }
+                      }
+                      ... on DraftIssue {
+                        title
+                        assignees(first: 10) {
+                          nodes { login name }
+                        }
+                      }
+                    }
+                    fieldValues(first: 25) {
+                      nodes {
+                        __typename
+                        ... on ProjectV2ItemFieldTextValue {
+                          text
+                          field { ... on ProjectV2FieldCommon { name } }
+                        }
+                        ... on ProjectV2ItemFieldNumberValue {
+                          number
+                          field { ... on ProjectV2FieldCommon { name } }
+                        }
+                        ... on ProjectV2ItemFieldDateValue {
+                          date
+                          field { ... on ProjectV2FieldCommon { name } }
+                        }
+                        ... on ProjectV2ItemFieldSingleSelectValue {
+                          name
+                          field { ... on ProjectV2FieldCommon { name } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          """
+
+
+          def gql(query, variables):
+              payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
+              req = urllib.request.Request(
+                  "https://api.github.com/graphql",
+                  data=payload,
+                  headers={
+                      "Authorization": f"Bearer {TOKEN}",
+                      "Content-Type": "application/json",
+                      "User-Agent": "gov-it-tender-analytics-sync",
+                  },
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      body = json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  err_body = exc.read().decode("utf-8", errors="replace")
+                  sys.exit(f"GraphQL HTTP {exc.code}: {err_body}")
+              if "errors" in body:
+                  sys.exit("GraphQL errors:\n" + json.dumps(body["errors"], ensure_ascii=False, indent=2))
+              return body["data"]
+
+
+          def get_field(fmap, key):
+              for alias in FIELD_ALIASES[key]:
+                  if alias in fmap and fmap[alias] not in (None, ""):
+                      return fmap[alias]
+              return None
+
+
+          def extract_wbs_and_title(raw_title):
+              m = re.match(r"^(\d+(?:\.\d+)*(?:[a-z]|–\d+(?:\.\d+)*)?)\s+(.+)$", raw_title.strip())
+              if m:
+                  return m.group(1), m.group(2).strip()
+              return "", raw_title.strip()
+
+
+          def infer_phase(wbs):
+              if not wbs:
+                  return "未分類"
+              if wbs in ("0.1", "0.3", "2.0a", "4.2"):
+                  return "0. 啟動與契約"
+              if wbs.startswith(("1.1", "2.1", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6")):
+                  return "1. 三源收集"
+              if wbs.startswith(("1.2", "3.8", "3.9", "4.")):
+                  return "2. 清洗與 DB"
+              if wbs.startswith(("5.", "6.1", "6.2")):
+                  return "3. API 與儀表板"
+              if wbs.startswith(("0.4", "0.5", "0.6", "6.3")):
+                  return "4. 整合與交付"
+              if wbs in ("0.2", "3.7"):
+                  return "貫穿管理"
+              return "未分類"
+
+
+          def normalize_phase_name(raw_phase, wbs):
+              if not raw_phase:
+                  return infer_phase(wbs)
+              s = str(raw_phase).strip()
+              # 若含括號里程碑如「1. 三源收集（M1）」保留原名稱，但排序對齊前綴
+              return s
+
+
+          def phase_sort_key(name):
+              for idx, prefix in enumerate(PHASE_ORDER):
+                  if name.startswith(prefix):
+                      return (idx, name)
+              return (99, name)
+
+
+          def wbs_sort_key(wbs):
+              nums = [int(x) for x in re.findall(r"\d+", wbs)]
+              return (nums if nums else [999], wbs)
+
+
+          def planned_ratio(start_d, end_d, ref_d):
+              if not start_d or not end_d:
+                  return 0.0
+              dur = max((end_d - start_d).days + 1, 1)
+              elapsed = (ref_d - start_d).days + 1
+              return max(0.0, min(1.0, elapsed / dur))
+
+
+          def normalize_manual_status(raw):
+              if not raw:
+                  return ""
+              s = str(raw).strip()
+              mapping = {
+                  "Ahead": "超前", "超前": "超前",
+                  "Done": "完成", "已完成": "完成", "完成": "完成",
+                  "In Progress": "進行中", "進行中": "進行中", "待確認": "進行中",
+                  "Delayed": "落後", "Blocked": "落後", "落後": "落後", "延遲": "落後",
+                  "Todo": "未開始", "規劃中": "未開始", "未開始": "未開始",
+              }
+              return mapping.get(s, s)
+
+
+          def infer_progress(raw_progress, manual_status, issue_state):
+              if issue_state == "CLOSED" or manual_status in ("完成", "超前"):
+                  if raw_progress is not None and manual_status == "超前":
+                      try:
+                          return max(0.0, min(100.0, float(raw_progress)))
+                      except (TypeError, ValueError):
+                          pass
+                  return 100.0
+              if raw_progress is not None:
+                  try:
+                      return max(0.0, min(100.0, float(raw_progress)))
+                  except (TypeError, ValueError):
+                      pass
+              fallback = {"進行中": 50.0, "落後": 25.0, "未開始": 0.0, "完成": 100.0, "超前": 100.0}
+              return fallback.get(manual_status, 0.0)
+
+
+          def calc_status(start_d, end_d, progress_pct, manual_status):
+              # 週節奏判讀：截止日前不因週中尚未滿線性比例誤判落後；僅逾期或手動標記才算落後
+              if progress_pct >= 100.0:
+                  if end_d and TODAY < end_d:
+                      return "超前"
+                  return "完成"
+              if manual_status == "落後":
+                  return "落後"
+              if end_d and TODAY > end_d:
+                  return "落後"
+              if start_d and TODAY < start_d:
+                  return "超前" if progress_pct > 0 else "未開始"
+              if manual_status == "超前":
+                  return "超前"
+              if (start_d and TODAY >= start_d) or progress_pct > 0 or manual_status == "進行中":
+                  return "進行中"
+              return "未開始"
+
+
+          # 1. 分頁抓取所有 Project v2 Items
+          all_nodes = []
+          cursor = None
+          project_url = f"https://github.com/users/{OWNER}/projects/{PROJECT_NUMBER}"
+          project_title_api = PROJECT_TITLE
+
+          while True:
+              data = gql(QUERY, {"owner": OWNER, "number": PROJECT_NUMBER, "cursor": cursor})
+              proj = (data.get("user") or {}).get("projectV2")
+              if not proj:
+                  sys.exit(
+                      f"ERROR: 找不到 user={OWNER} 的 Project #{PROJECT_NUMBER}。"
+                      "請確認 PROJECT_READ_TOKEN 為 Classic PAT 且已勾選 read:project。"
+                  )
+              project_url = proj.get("url") or project_url
+              project_title_api = proj.get("title") or project_title_api
+              items = proj["items"]
+              all_nodes.extend(items["nodes"])
+              if not items["pageInfo"]["hasNextPage"]:
+                  break
+              cursor = items["pageInfo"]["endCursor"]
+
+          # 2. 解析每一筆任務
+          raw_tasks = []
+          any_effort_provided = False
+
+          for node in all_nodes:
+              if not node or node.get("isArchived"):
+                  continue
+              content = node.get("content") or {}
+              raw_title = (content.get("title") or "").strip()
+              if not raw_title:
+                  continue
+
+              fmap = {}
+              for fv in (node.get("fieldValues") or {}).get("nodes") or []:
+                  if not fv:
+                      continue
+                  fname = ((fv.get("field") or {}).get("name") or "").strip()
+                  if not fname:
+                      continue
+                  tname = fv.get("__typename", "")
+                  if tname == "ProjectV2ItemFieldTextValue":
+                      fmap[fname] = fv.get("text")
+                  elif tname == "ProjectV2ItemFieldNumberValue":
+                      fmap[fname] = fv.get("number")
+                  elif tname == "ProjectV2ItemFieldDateValue":
+                      fmap[fname] = fv.get("date")
+                  elif tname == "ProjectV2ItemFieldSingleSelectValue":
+                      fmap[fname] = fv.get("name")
+
+              issue_num = content.get("number")
+              # 略過非排程說明 Issue（無 WBS 編號且未填日期與階段）
+              raw_start = get_field(fmap, "start")
+              raw_end = get_field(fmap, "end")
+              raw_phase = get_field(fmap, "phase")
+              wbs, clean_title = extract_wbs_and_title(raw_title)
+              if not wbs and not raw_start and not raw_end and not raw_phase:
+                  continue
+
+              phase = normalize_phase_name(raw_phase, wbs)
+              manual_status = normalize_manual_status(get_field(fmap, "status"))
+              issue_state = content.get("state") or "OPEN"
+              progress_pct = infer_progress(get_field(fmap, "progress"), manual_status, issue_state)
+
+              raw_effort = get_field(fmap, "effort")
+              effort_val = None
+              if raw_effort is not None:
+                  try:
+                      effort_val = float(raw_effort)
+                      if effort_val > 0:
+                          any_effort_provided = True
+                  except (TypeError, ValueError):
+                      effort_val = None
+
+              start_d = date.fromisoformat(raw_start) if raw_start else None
+              end_d = date.fromisoformat(raw_end) if raw_end else None
+              if start_d and not end_d:
+                  end_d = start_d
+              if end_d and not start_d:
+                  start_d = end_d
+
+              assignees_raw = ((content.get("assignees") or {}).get("nodes")) or []
+              assignees = [LOGIN_MAP.get(a.get("login"), a.get("name") or a.get("login")) for a in assignees_raw if a]
+              if len(assignees) >= TEAM_SIZE:
+                  owner_label = "全員"
+              elif len(assignees) == 1:
+                  owner_label = assignees[0]
+              elif assignees:
+                  owner_label = "／".join(assignees)
+              else:
+                  owner_label = "未指派"
+
+              delay_reason = str(get_field(fmap, "delay_reason") or "").strip()
+              note = str(get_field(fmap, "note") or "").strip()
+              status = calc_status(start_d, end_d, progress_pct, manual_status)
+
+              raw_tasks.append({
+                  "issue_number": issue_num,
+                  "wbs": wbs,
+                  "title": clean_title,
+                  "url": content.get("url") or "",
+                  "phase": phase,
+                  "assignees": assignees,
+                  "owner_label": owner_label,
+                  "start": start_d.isoformat() if start_d else None,
+                  "end": end_d.isoformat() if end_d else None,
+                  "effort_pd": effort_val,
+                  "progress_pct": round(progress_pct, 1),
+                  "status": status,
+                  "manual_status": manual_status,
+                  "note": note,
+                  "delay_reason": delay_reason,
+                  "issue_state": issue_state,
+              })
+
+          # 3. 預估人天防呆：若全體皆未填寫，退回等權平均（每項 1.0）；若有填人天，則略過顯式標記 0 人天的併入／總項卡片避免重複計數
+          weighting_mode = "effort_pd" if any_effort_provided else "equal"
+          filtered_tasks = []
+          for t in raw_tasks:
+              if any_effort_provided and t["effort_pd"] == 0.0:
+                  continue
+              if t["effort_pd"] is None or t["effort_pd"] <= 0:
+                  t["effort_pd"] = 1.0
+              filtered_tasks.append(t)
+          raw_tasks = filtered_tasks
+
+          raw_tasks.sort(key=lambda t: (phase_sort_key(t["phase"]), wbs_sort_key(t["wbs"]), t["start"] or "9999"))
+
+          # 4. 依階段自動彙整（Roll-up）
+          phase_groups = {}
+          for t in raw_tasks:
+              phase_groups.setdefault(t["phase"], []).append(t)
+
+          phases = []
+          for idx, ph_name in enumerate(sorted(phase_groups.keys(), key=phase_sort_key)):
+              grp = phase_groups[ph_name]
+              starts = [t["start"] for t in grp if t["start"]]
+              ends = [t["end"] for t in grp if t["end"]]
+              total_eff = sum(t["effort_pd"] for t in grp)
+              earned_eff = sum(t["effort_pd"] * t["progress_pct"] / 100.0 for t in grp)
+              planned_eff = sum(
+                  t["effort_pd"] * planned_ratio(
+                      date.fromisoformat(t["start"]) if t["start"] else None,
+                      date.fromisoformat(t["end"]) if t["end"] else None,
+                      TODAY,
+                  )
+                  for t in grp
+              )
+              pct = round(earned_eff / total_eff * 100.0, 1) if total_eff > 0 else 0.0
+              counts = {st: sum(1 for t in grp if t["status"] == st) for st in ("超前", "完成", "進行中", "落後", "未開始")}
+              late_codes = [t["wbs"] or f"#{t['issue_number']}" for t in grp if t["status"] == "落後"]
+              delayed_notes = [t["delay_reason"] for t in grp if t["delay_reason"]]
+
+              if counts["落後"] > 0:
+                  risk_light = "red"
+                  risk_reason = f"{counts['落後']} 項落後（{'、'.join(late_codes[:5])}）"
+              elif pct >= 100.0:
+                  risk_light = "green"
+                  risk_reason = "階段已全部完成"
+              elif counts["未開始"] == len(grp):
+                  risk_light = "gray"
+                  risk_reason = "尚未到達計畫開始日"
+              elif delayed_notes or (planned_eff > 0 and earned_eff < planned_eff * 0.9):
+                  risk_light = "yellow"
+                  risk_reason = delayed_notes[0] if delayed_notes else "進度略低於計畫基準"
+              else:
+                  risk_light = "green"
+                  risk_reason = "進度符合計畫"
+
+              phases.append({
+                  "name": ph_name,
+                  "order": idx,
+                  "start": min(starts) if starts else None,
+                  "end": max(ends) if ends else None,
+                  "effort_pd": round(total_eff, 2),
+                  "earned_pd": round(earned_eff, 2),
+                  "planned_pd": round(planned_eff, 2),
+                  "progress_pct": pct,
+                  "risk_light": risk_light,
+                  "risk_reason": risk_reason,
+                  "task_count": len(grp),
+                  "status_counts": counts,
+              })
+
+          # 5. 專案整體指標與每日 S 曲線
+          total_effort = sum(t["effort_pd"] for t in raw_tasks)
+          earned_effort = sum(t["effort_pd"] * t["progress_pct"] / 100.0 for t in raw_tasks)
+          planned_effort = sum(
+              t["effort_pd"] * planned_ratio(
+                  date.fromisoformat(t["start"]) if t["start"] else None,
+                  date.fromisoformat(t["end"]) if t["end"] else None,
+                  TODAY,
+              )
+              for t in raw_tasks
+          )
+          overall_pct = round(earned_effort / total_effort * 100.0, 1) if total_effort > 0 else 0.0
+          planned_pct = round(planned_effort / total_effort * 100.0, 1) if total_effort > 0 else 0.0
+          spi = round(earned_effort / planned_effort, 2) if planned_effort > 0 else 1.0
+
+          status_counts = {st: sum(1 for t in raw_tasks if t["status"] == st) for st in ("超前", "完成", "進行中", "落後", "未開始")}
+
+          # 每日預計與回推實際進度（供 S 曲線繪製）
+          curve = []
+          cur = BASELINE_START
+          while cur <= BASELINE_END:
+              pv_d = sum(
+                  t["effort_pd"] * planned_ratio(
+                      date.fromisoformat(t["start"]) if t["start"] else None,
+                      date.fromisoformat(t["end"]) if t["end"] else None,
+                      cur,
+                  )
+                  for t in raw_tasks
+              )
+              ev_d = None
+              if cur <= TODAY:
+                  ev_sum = 0.0
+                  for t in raw_tasks:
+                      s_d = date.fromisoformat(t["start"]) if t["start"] else None
+                      e_d = date.fromisoformat(t["end"]) if t["end"] else None
+                      eff = t["effort_pd"]
+                      p = t["progress_pct"] / 100.0
+                      if cur == TODAY:
+                          ev_sum += eff * p
+                      elif p >= 1.0 and s_d and e_d and e_d <= TODAY:
+                          ev_sum += eff * planned_ratio(s_d, e_d, cur)
+                      elif p > 0 and s_d and cur >= s_d:
+                          el = max((TODAY - s_d).days + 1, 1)
+                          ev_sum += eff * p * min(1.0, ((cur - s_d).days + 1) / el)
+                  ev_d = round(ev_sum / total_effort * 100.0, 1) if total_effort > 0 else 0.0
+              curve.append({
+                  "date": cur.isoformat(),
+                  "pv_pct": round(pv_d / total_effort * 100.0, 1) if total_effort > 0 else 0.0,
+                  "ev_pct": ev_d,
+              })
+              cur += timedelta(days=1)
+
+          output = {
+              "meta": {
+                  "project_title": PROJECT_TITLE,
+                  "project_board_title": project_title_api,
+                  "project_url": project_url,
+                  "generated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+                  "today": TODAY.isoformat(),
+                  "baseline_start": BASELINE_START.isoformat(),
+                  "baseline_end": BASELINE_END.isoformat(),
+                  "weighting_mode": weighting_mode,
+                  "weekly_capacity_pd": WEEKLY_CAP_PD,
+                  "team_size": TEAM_SIZE,
+                  "total_effort_pd": round(total_effort, 2),
+                  "earned_effort_pd": round(earned_effort, 2),
+                  "planned_effort_pd": round(planned_effort, 2),
+                  "overall_progress_pct": overall_pct,
+                  "planned_progress_pct": planned_pct,
+                  "spi": spi,
+                  "status_counts": status_counts,
+              },
+              "milestones": MILESTONES,
+              "risks": RISKS,
+              "phases": phases,
+              "tasks": raw_tasks,
+              "curve": curve,
+          }
+
+          with open("_site/data.json", "w", encoding="utf-8") as fp:
+              json.dump(output, fp, ensure_ascii=False, indent=2)
+
+          print(
+              f"Generated _site/data.json | tasks={len(raw_tasks)} | phases={len(phases)} "
+              f"| mode={weighting_mode} | EV={overall_pct}% PV={planned_pct}% SPI={spi}"
+          )
+          PYEOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
