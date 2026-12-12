@@ -8,3 +8,5 @@ beautifulsoup4
 scikit-learn
 python-dotenv
 openpyxl
+streamlit
+plotly
