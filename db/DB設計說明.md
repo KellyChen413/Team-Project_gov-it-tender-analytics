@@ -235,7 +235,7 @@ staging **不設 run_id**。這張表只保留最新快照，run_id 沒有意義
 
 ## 7. 交給 Tim 的部署事項
 
-1. **PostgreSQL 17。** `CREATE EXTENSION pg_trgm` 需要有權限的帳號執行，用於標案名稱的模糊搜尋。
+1. **PostgreSQL 16。** `CREATE EXTENSION pg_trgm` 需要有權限的帳號執行，用於標案名稱的模糊搜尋。
 2. **三個 schema：** staging、core、ops。
 3. **角色**（依 SD 規劃）：
    - `tender_owner` 擁有所有物件。
