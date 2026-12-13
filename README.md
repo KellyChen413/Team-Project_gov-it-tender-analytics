@@ -2,6 +2,10 @@
 
 政府資訊服務採購標案與商機分析系統（一條龍專題）。
 
+## 專案進度
+- **進度儀表板（甘特圖、SPI、個人進度）**：https://kellychen413.github.io/Team-Project_gov-it-tender-analytics/
+- 資料來源為 GitHub Projects「[gov-it 進度](https://github.com/users/KellyChen413/projects/9)」，由 `.github/workflows/sync-project-dashboard.yml` 定時同步；要更新進度，請直接改 Project 卡片的欄位。
+
 ## 資料來源
 - 政府電子採購網：招標公告、預算、截止日
 - g0v 標案資料：歷史決標、得標廠商、決標金額（使用前需確認授權）
