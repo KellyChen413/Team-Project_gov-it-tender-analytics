@@ -130,7 +130,11 @@
 | 比較 | `tax_ids`：逗號分隔，1–5 個 | 指定廠商（陣列，順序同參數） |
 | 明細 | `tax_id`：單一統編 | 單一廠商（物件），另含 `awards` |
 
-共用篩選：`year_from`、`year_to`、`agency`。`tax_id` 與 `tax_ids` 同時給回傳 400；明細模式統編不存在回傳 404。
+共用篩選：`year_from`、`year_to`、`agency`、`category`（選填，標的分類代碼，供 Dashboard 連動）。`tax_id` 與 `tax_ids` 同時給回傳 400；明細模式統編不存在回傳 404。
+
+- 比較模式：查不到的統編直接略過，不回錯誤；全部查不到時回傳空陣列。
+- 統計口徑：`award_count`、`award_total`、`avg_award_rate`、`top_agencies` 只計「單獨得標」，排除共同得標與佔位統編 `00000000`（同 `core.v_vendor_award_stats`）。
+- `top_agencies` 依機關代碼分組（不同機關同名不合併）。
 
 ### 回應（排行、比較模式，每筆）
 
@@ -164,10 +168,15 @@
     "title": "113年度資訊系統維護案",
     "agency_name": "範例市政府資訊局",
     "award_date": "2024-04-02",
-    "award_amount": 4350000
+    "award_amount": 4350000,
+    "n_winners": 1,
+    "is_joint": false
   }
 ]
 ```
+
+- `awards` 列出區間內所有得標案件，**包含共同得標**；`is_joint` 為 `true` 表示共同得標，`n_winners` 是該案得標廠商家數。
+- 共同得標的 `award_amount` 是整案決標總額（不分攤），所以 `awards` 筆數和金額加總可能大於上方摘要的 `award_count`、`award_total`。Dashboard 顯示明細時請標示「共同得標」。
 
 - Mock：`docs/api/mock/vendor_top.json`、`docs/api/mock/vendor_detail.json`
 
@@ -203,3 +212,4 @@
 | 版本 | 日期 | 內容 |
 |---|---|---|
 | v0.9 | 2026/12/09 | 依 SD 7.1 節起草，附 Mock JSON |
+| v0.10 | 2026/12/14 | 第 4 節：補 `category` 篩選、比較模式略過查無統編、單獨得標統計口徑；明細 `awards` 加 `n_winners`、`is_joint` |

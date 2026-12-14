@@ -20,7 +20,9 @@
       "title": "113年度資訊系統維護案",
       "agency_name": "範例市政府資訊局",
       "award_date": "2024-04-02",
-      "award_amount": 4350000
+      "award_amount": 4350000,
+      "n_winners": 1,
+      "is_joint": false
     }
   ]
 }
