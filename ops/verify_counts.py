@@ -8,8 +8,9 @@
      python3 ops/verify_counts.py
   2) 透過命令列參數指定主備連線字串：
      python3 ops/verify_counts.py --primary "$OWNER_DB_URL" --backup "$BACKUP_OWNER_DB_URL"
-  3) 單庫檢查模式：
-     python3 ops/verify_counts.py --single "$OWNER_DB_URL"
+  3) 單庫檢查模式（建議由環境變數讀取，避免帳密出現在指令列）：
+     OWNER_DB_URL=... python3 ops/verify_counts.py --single
+     BACKUP_OWNER_DB_URL=... python3 ops/verify_counts.py --single backup
 """
 
 from __future__ import annotations
@@ -171,7 +172,11 @@ def format_comparison_report(
 def resolve_urls(
     args: argparse.Namespace, env: Mapping[str, str]
 ) -> tuple[str | None, str | None, str | None]:
-    if args.single:
+    if args.single is not None:
+        if args.single in ("", "__ENV__", "primary"):
+            return None, None, (env.get("OWNER_DB_URL") or env.get("DB_PRIMARY_URL"))
+        if args.single == "backup":
+            return None, None, (env.get("BACKUP_OWNER_DB_URL") or env.get("DB_BACKUP_URL"))
         return None, None, args.single
     primary = args.primary or env.get("OWNER_DB_URL") or env.get("DB_PRIMARY_URL")
     backup = args.backup or env.get("BACKUP_OWNER_DB_URL") or env.get("DB_BACKUP_URL")
@@ -182,9 +187,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="比對地端主庫與 GCP 雲端備援庫的 14 張資料表筆數與總金額"
     )
-    parser.add_argument("--primary", help="地端主庫連線字串（預設讀 OWNER_DB_URL）")
-    parser.add_argument("--backup", help="雲端備援庫連線字串（預設讀 BACKUP_OWNER_DB_URL）")
-    parser.add_argument("--single", help="單庫模式：僅列出指定資料庫的 14 表筆數與總金額")
+    parser.add_argument("--primary", help="地端主庫連線字串（建議改設環境變數 OWNER_DB_URL）")
+    parser.add_argument("--backup", help="雲端備援庫連線字串（建議改設環境變數 BACKUP_OWNER_DB_URL）")
+    parser.add_argument(
+        "--single",
+        nargs="?",
+        const="__ENV__",
+        default=None,
+        help="單庫模式：不帶值或填 primary 讀 OWNER_DB_URL，填 backup 讀 BACKUP_OWNER_DB_URL，或直接指定 URL",
+    )
     return parser
 
 
@@ -195,7 +206,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     primary_url, backup_url, single_url = resolve_urls(args, os.environ)
 
-    if single_url:
+    if args.single is not None:
+        if not single_url:
+            print(
+                "錯誤：單庫模式請設定環境變數 OWNER_DB_URL（或 BACKUP_OWNER_DB_URL）。",
+                file=sys.stderr,
+            )
+            return 2
         snap = fetch_snapshot(single_url)
         print(format_single_report(snap))
         return 0

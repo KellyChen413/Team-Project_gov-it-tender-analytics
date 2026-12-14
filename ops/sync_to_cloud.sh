@@ -101,12 +101,13 @@ fi
 echo ">>> [4/5] 經 Cloud SQL Auth Proxy 覆蓋還原至雲端備援庫..."
 pg_restore \
   --dbname="$BACKUP_URL" \
-  --clean --if-exists \
+  --clean --if-exists --exit-on-error \
   "$DUMP_FILE"
 
 if [[ "${SKIP_VERIFY:-false}" != "true" ]]; then
-  echo ">>> [5/5] 執行主庫與備援庫 14 表筆數與金額比對（ops/verify_counts.py）..."
-  python3 "$SCRIPT_DIR/verify_counts.py" --primary "$PRIMARY_URL" --backup "$BACKUP_URL"
+  echo ">>> [5/5] 執行主庫與備援庫 14 表筆數與金額比對（ops/verify_counts.py，透過環境變數傳遞連線）..."
+  OWNER_DB_URL="$PRIMARY_URL" BACKUP_OWNER_DB_URL="$BACKUP_URL" \
+    python3 "$SCRIPT_DIR/verify_counts.py"
 else
   echo ">>> [5/5] 略過筆數比對（SKIP_VERIFY=true）。"
 fi

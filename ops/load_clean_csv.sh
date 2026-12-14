@@ -145,12 +145,11 @@ DELETE FROM core.vendor WHERE vendor_ubn <> '00000000';
 \copy core.award_vendor (notice_no, seq, vendor_ubn, vendor_name_raw, vendor_ubn_raw, name_match) FROM 'core/award_vendor.csv' WITH (FORMAT csv, HEADER true)
 SQL
 then
-  echo ">>> [4/5] 主交易成功！更新 ops.ingest_run 為 success 並寫入 ops.load_issue_log（獨立連線）..."
-  "${PSQL_BASE[@]}" -1 <<SQL
-UPDATE ops.ingest_run
-SET status = 'success', finished_at = now()
-WHERE run_id IN (${RUN_IDS});
+  echo ">>> [4/5] 主交易成功！先獨立更新 ops.ingest_run 為 success..."
+  "${PSQL_BASE[@]}" -c "UPDATE ops.ingest_run SET status = 'success', finished_at = now() WHERE run_id IN (${RUN_IDS});"
 
+  echo ">>> [4b/5] 獨立交易寫入 ops.load_issue_log..."
+  if ! "${PSQL_BASE[@]}" -1 <<SQL
 CREATE TEMP TABLE tmp_run_map (
     run_id      INTEGER,
     source_name VARCHAR(20)
@@ -171,6 +170,9 @@ SELECT m.run_id, l.severity, l.log_type, l.ref_key, l.message
 FROM tmp_issue_log l
 JOIN tmp_run_map m ON m.source_name = l.source_name;
 SQL
+  then
+    echo "警告：staging 與 core 已成功入庫（ops.ingest_run 已標記為 success），但 ops.load_issue_log 寫入失敗，請檢查 ops/load_issue_log.csv 後補寫。" >&2
+  fi
 else
   echo "!!! 主交易失敗，已自動 ROLLBACK；更新 ops.ingest_run 為 failed ..." >&2
   "${PSQL_BASE[@]}" -c "UPDATE ops.ingest_run SET status = 'failed', finished_at = now() WHERE run_id IN (${RUN_IDS});"

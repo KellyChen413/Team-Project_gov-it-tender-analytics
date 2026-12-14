@@ -3,14 +3,17 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 from ops.verify_counts import (
     TABLES,
     DbSnapshot,
+    build_parser,
     compare_snapshots,
     format_comparison_report,
     normalize_pg_url,
+    resolve_urls,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -86,10 +89,50 @@ def test_compare_snapshots_detects_amount_mismatch() -> None:
     assert result.budget_amount_match is True
 
 
+def test_env_example_and_sync_script_conventions() -> None:
+    env_text = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+    assert "DASHBOARD_DATA_MODE=mock" in env_text
+    assert "postgresql+psycopg2://" in env_text
+    assert "postgresql+psycopg://" not in env_text
+
+    sync_text = (REPO_ROOT / "ops" / "sync_to_cloud.sh").read_text(encoding="utf-8")
+    assert "--exit-on-error" in sync_text
+    assert "--primary" not in sync_text
+    assert "--backup" not in sync_text
+
+
+def test_resolve_urls_single_from_env() -> None:
+    parser = build_parser()
+    env = {
+        "OWNER_DB_URL": "postgresql://u:p@127.0.0.1:5432/tender_db",
+        "BACKUP_OWNER_DB_URL": "postgresql://u:p@127.0.0.1:6543/tender_db",
+    }
+    assert resolve_urls(parser.parse_args(["--single"]), env) == (
+        None,
+        None,
+        env["OWNER_DB_URL"],
+    )
+    assert resolve_urls(parser.parse_args(["--single", "backup"]), env) == (
+        None,
+        None,
+        env["BACKUP_OWNER_DB_URL"],
+    )
+
+
 def test_ops_shell_scripts_syntax() -> None:
+    bash_bin = shutil.which("bash")
+    if bash_bin is None:
+        try:
+            import pytest
+
+            pytest.skip("bash unavailable on this platform")
+        except ImportError:
+            return
+
     for script in ("ops/load_clean_csv.sh", "ops/sync_to_cloud.sh"):
         proc = subprocess.run(
-            ["bash", "-n", str(REPO_ROOT / script)],
+            [bash_bin, "-n", script],
+            cwd=REPO_ROOT,
             capture_output=True,
             text=True,
             check=False,
