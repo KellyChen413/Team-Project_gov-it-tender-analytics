@@ -186,7 +186,19 @@ def _build_valid_fixture(root: Path) -> Path:
 def test_mask_db_url_hides_password() -> None:
     masked = mask_db_url("postgresql+psycopg2://tender_api:SuperSecret123@localhost:5432/tender_db")
     assert "SuperSecret123" not in masked
-    assert "tender_api:***@localhost:5432/tender_db" in masked
+    assert masked == "postgresql+psycopg2://***@***:5432/tender_db"
+
+
+def test_mask_db_url_hides_user_host_and_query() -> None:
+    masked = mask_db_url("postgresql://tender_owner:pw@10.1.2.3:5432/tender_db?password=pw&sslmode=require")
+    for secret in ("tender_owner", "10.1.2.3", "pw", "sslmode"):
+        assert secret not in masked
+    assert masked.endswith(":5432/tender_db")
+
+
+def test_mask_db_url_without_credentials_still_hides_host() -> None:
+    assert mask_db_url("postgresql://db.internal/tender_db") == "postgresql://***/tender_db"
+    assert mask_db_url("not a url") == "***"
 
 
 def test_valid_csv_dataset_passes_all_checks(tmp_path: Path) -> None:
