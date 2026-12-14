@@ -2839,6 +2839,15 @@
           }
           svg.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="${y + 13.5}" text-anchor="middle" font-size="8" font-weight="700" fill="${t.progress_pct >= 55 ? "#fff" : "#1e293b"}">${t.progress_pct}%</text>`);
         }
+        // 實際完成日：綠色菱形標在當天，並在條右側註明日期（列印給老師時看得到）
+        const ad = parseDate(t.actual_done);
+        if (ad && ad >= bStart && ad <= bEnd) {
+          const mx = xOf(ad) + cw / 2, my = y + 4;
+          svg.push(`<path d="M${mx.toFixed(1)} ${(my - 3.5).toFixed(1)} L${(mx + 3.5).toFixed(1)} ${my.toFixed(1)} L${mx.toFixed(1)} ${(my + 3.5).toFixed(1)} L${(mx - 3.5).toFixed(1)} ${my.toFixed(1)} Z" fill="#15803d" stroke="#ffffff" stroke-width="0.7"><title>實際完成 ${fmtMD(t.actual_done)}</title></path>`);
+          const barEnd = (s && e) ? xOf(e) + cw : mx;
+          const lx = Math.max(barEnd, mx + 4) + 3;
+          svg.push(`<text x="${lx.toFixed(1)}" y="${y + 13.5}" font-size="7.8" font-weight="700" fill="#15803d">實際完成 ${fmtMD(t.actual_done)}</text>`);
+        }
       });
 
       if (todayD >= bStart && todayD <= bEnd) {
