@@ -157,6 +157,7 @@ jobs:
               "effort": ("預估人天", "人天", "Effort", "Effort (PD)"),
               "delay_reason": ("延期原因", "延遲原因", "Delay Reason"),
               "note": ("備註", "說明", "Note"),
+              "actual_done": ("實際完成", "實際完成日", "Actual Date", "Done Date"),
           }
 
           QUERY = """
@@ -449,6 +450,11 @@ jobs:
 
               delay_reason = str(get_field(fmap, "delay_reason") or "").strip()
               note = str(get_field(fmap, "note") or "").strip()
+              raw_actual = get_field(fmap, "actual_done")
+              try:
+                  actual_done = date.fromisoformat(str(raw_actual)).isoformat() if raw_actual else None
+              except ValueError:
+                  actual_done = None
               status = calc_status(start_d, end_d, progress_pct, manual_status)
 
               raw_tasks.append({
@@ -466,6 +472,7 @@ jobs:
                   "status": status,
                   "manual_status": manual_status,
                   "note": note,
+                  "actual_done": actual_done,
                   "delay_reason": delay_reason,
                   "issue_state": issue_state,
               })
