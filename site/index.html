@@ -319,6 +319,7 @@
     }
     .pill.ahead { background: #ccfbf1; color: #0f766e; }
     .pill.done { background: var(--green-bg); color: #15803d; }
+    .actual-done { font-size: 10.5px; color: #15803d; font-weight: 700; white-space: nowrap; }
     .pill.doing { background: var(--blue-bg); color: #1d4ed8; }
     .pill.late { background: var(--red-bg); color: #b91c1c; }
     .pill.todo { background: var(--gray-bg); color: #475569; }
@@ -1490,6 +1491,8 @@
       if (!d) return "—";
       return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
     };
+    // 實際完成日（Projects「實際完成」欄位）：有填才顯示，與計畫期間並列
+    const actualHtml = (t) => (t.actual_done ? `<div class="actual-done">實際完成 ${fmtMD(t.actual_done)}</div>` : "");
     const daysBetween = (a, b) => Math.round((b - a) / 86400000);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -1889,6 +1892,7 @@
             <span class="legend-item"><span class="legend-swatch" style="background:#64748b"></span>全員</span>
             <span class="legend-item" style="color:#94a3b8;">｜</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#dbeafe;border:1px solid #2563eb"></span>淺底＝計畫期間 · 深色＝已完成比例</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#15803d;transform:rotate(45deg);width:8px;height:8px;"></span>實際完成日</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#fee2e2;border:1.8px solid #dc2626"></span>紅框＝落後</span>
             <span class="legend-item"><span style="color:#d97706;font-weight:800">◆</span> 里程碑</span>
             <span class="legend-item"><span style="color:#dc2626;font-weight:800">│</span> 今日</span>
@@ -2078,7 +2082,7 @@
             accW += cw;
           }
           const dateRangeTxt = (t.start || t.end) ? `${fmtMD2(t.start)}–${fmtMD2(t.end)}` : "—";
-          const tip = `${t.wbs ? t.wbs + " " : ""}${t.title}｜負責人：${t.owner_label}｜期間：${dateRangeTxt}｜${t.effort_pd} ${unitLabel}｜進度 ${t.progress_pct}%（${t.status}）${t.delay_reason || t.note ? "｜" + (t.delay_reason || t.note) : ""}`;
+          const tip = `${t.wbs ? t.wbs + " " : ""}${t.title}｜負責人：${t.owner_label}｜計畫：${dateRangeTxt}${t.actual_done ? "｜實際完成：" + fmtMD2(t.actual_done) : ""}｜${t.effort_pd} ${unitLabel}｜進度 ${t.progress_pct}%（${t.status}）${t.delay_reason || t.note ? "｜" + (t.delay_reason || t.note) : ""}`;
 
           svg.push(`<g class="task-gantt-row" opacity="${rowOpacity}" ${t.url ? `data-url="${esc(t.url)}" style="cursor:pointer;"` : ""}><title>${esc(tip)}</title>`);
 
@@ -2121,6 +2125,14 @@
               if (isLate) {
                 svg.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="none" stroke="#dc2626" stroke-width="1.9"/>`);
               }
+            }
+
+            // 實際完成日標記：時間軸上畫綠色菱形（落在顯示範圍內才畫）
+            const ad = parseDate(t.actual_done);
+            if (ad && ad >= bStart && ad <= bEnd) {
+              const mx = xOf(ad) + dayW / 2;
+              const my = by - 3;
+              svg.push(`<path d="M${mx.toFixed(1)} ${(my - 4).toFixed(1)} L${(mx + 4).toFixed(1)} ${my.toFixed(1)} L${mx.toFixed(1)} ${(my + 4).toFixed(1)} L${(mx - 4).toFixed(1)} ${my.toFixed(1)} Z" fill="#15803d" stroke="#ffffff" stroke-width="0.8"><title>實際完成 ${fmtMD2(t.actual_done)}</title></path>`);
             }
 
             // 進度條內直接顯示完成度百分比（100% 與尚未完成之 % 皆顯示於條內）
@@ -2407,7 +2419,7 @@
                 <td style="color:var(--text-muted);font-size:11.5px;">${esc(t.phase)}</td>
                 <td>${t.url ? `<a class="issue-link" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
                 <td><b style="color:${oc}">${esc(t.owner_label)}</b></td>
-                <td style="white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+                <td style="white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}${actualHtml(t)}</td>
                 <td>${t.effort_pd}</td>
                 <td><b>${t.progress_pct}%</b></td>
                 <td><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
@@ -2683,7 +2695,7 @@
             <td style="color:var(--text-muted);font-size:12px;">${esc(t.phase)}</td>
             <td>${t.url ? `<a class="issue-link" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
             <td><b style="color:${ownerColor}">${esc(t.owner_label)}</b></td>
-            <td style="white-space:nowrap;">${fmtMD(t.start)} – ${fmtMD(t.end)}</td>
+            <td style="white-space:nowrap;">${fmtMD(t.start)} – ${fmtMD(t.end)}${actualHtml(t)}</td>
             <td style="text-align:center;">${t.effort_pd}</td>
             <td style="white-space:nowrap;">
               <span class="inline-bar"><span style="width:${t.progress_pct}%;background:${sm.color};"></span></span>
@@ -2827,6 +2839,15 @@
           }
           svg.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="${y + 13.5}" text-anchor="middle" font-size="8" font-weight="700" fill="${t.progress_pct >= 55 ? "#fff" : "#1e293b"}">${t.progress_pct}%</text>`);
         }
+        // 實際完成日：綠色菱形標在當天，並在條右側註明日期（列印給老師時看得到）
+        const ad = parseDate(t.actual_done);
+        if (ad && ad >= bStart && ad <= bEnd) {
+          const mx = xOf(ad) + cw / 2, my = y + 4;
+          svg.push(`<path d="M${mx.toFixed(1)} ${(my - 3.5).toFixed(1)} L${(mx + 3.5).toFixed(1)} ${my.toFixed(1)} L${mx.toFixed(1)} ${(my + 3.5).toFixed(1)} L${(mx - 3.5).toFixed(1)} ${my.toFixed(1)} Z" fill="#15803d" stroke="#ffffff" stroke-width="0.7"><title>實際完成 ${fmtMD(t.actual_done)}</title></path>`);
+          const barEnd = (s && e) ? xOf(e) + cw : mx;
+          const lx = Math.max(barEnd, mx + 4) + 3;
+          svg.push(`<text x="${lx.toFixed(1)}" y="${y + 13.5}" font-size="7.8" font-weight="700" fill="#15803d">實際完成 ${fmtMD(t.actual_done)}</text>`);
+        }
       });
 
       if (todayD >= bStart && todayD <= bEnd) {
@@ -2889,14 +2910,14 @@
             return `<tr>
               <td style="width:46px;color:#64748b;">${esc(t.wbs)}</td>
               <td>${esc(t.title)}${tag}</td>
-              <td style="width:68px;white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+              <td style="width:68px;white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}${actualHtml(t)}</td>
               <td style="width:54px;text-align:center;"><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
             </tr>`;
           }
           return `<tr>
             <td style="width:46px;color:#64748b;"><b>${esc(t.wbs)}</b></td>
             <td>${esc(t.title)}${tag}${t.delay_reason || t.note ? `<div style="font-size:10.5px;color:#64748b;">${esc(t.delay_reason || t.note)}</div>` : ""}</td>
-            <td style="width:74px;white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}</td>
+            <td style="width:74px;white-space:nowrap;">${fmtMD(t.start)}–${fmtMD(t.end)}${actualHtml(t)}</td>
             <td style="width:44px;text-align:center;">${t.effort_pd}</td>
             <td style="width:92px;white-space:nowrap;"><span class="inline-bar" style="width:46px;"><span style="width:${t.progress_pct}%;background:${sm.color};"></span></span><b>${t.progress_pct}%</b></td>
             <td style="width:58px;text-align:center;"><span class="pill ${sm.cls}">${esc(t.status)}</span></td>
