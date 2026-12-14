@@ -401,6 +401,10 @@ def test_detail_returns_object_with_awards_including_joint_and_null_date(client:
     assert awards[0]["award_date"] == "2025-08-29"
     assert awards[2]["award_date"] is None
     assert awards[2]["award_amount"] == -287000
+    # 共同得標標示：N007 為 2 家共同得標，其餘單獨得標
+    assert awards[0]["is_joint"] is True
+    assert awards[0]["n_winners"] == 2
+    assert all(a["is_joint"] is False and a["n_winners"] == 1 for a in awards[1:])
 
 
 def test_detail_not_found_and_placeholder_return_404(client: TestClient) -> None:
@@ -528,3 +532,51 @@ def test_config_supports_new_and_legacy_env_vars_and_masks_passwords() -> None:
     masked = mask_db_url("postgresql+psycopg://tender_api:super_secret@127.0.0.1:5432/tender_db")
     assert "super_secret" not in masked
     assert "tender_api:***@" in masked
+
+
+def test_top_agencies_groups_by_agency_code_not_name() -> None:
+    """不同機關代碼但同名的機關不可被合併計算。"""
+    from src.api.repositories.vendor_repository import VendorFilter, VendorRepository
+
+    factory = _create_in_memory_core_session_factory()
+    with factory() as session:
+        session.execute(
+            text(
+                "INSERT INTO core.agency (agency_code, agency_name) VALUES "
+                "('B.1', '同名機關'), ('B.2', '同名機關')"
+            )
+        )
+        session.execute(
+            text(
+                "INSERT INTO core.tender_case "
+                "(tender_id, agency_code, case_no, title, category_code, tender_notice_status) VALUES "
+                "('B.1|X1', 'B.1', 'X1', '同名甲案', '842', 'found'), "
+                "('B.2|X2', 'B.2', 'X2', '同名乙案', '842', 'found')"
+            )
+        )
+        session.execute(
+            text(
+                "INSERT INTO core.award "
+                "(notice_no, tender_id, announce_date, award_date, award_amount, budget_amount) VALUES "
+                "('M1', 'B.1|X1', '2025-01-10', '2025-01-05', 1000, 1000), "
+                "('M2', 'B.2|X2', '2025-01-11', '2025-01-06', 2000, 2000)"
+            )
+        )
+        session.execute(
+            text(
+                "INSERT INTO core.award_vendor (notice_no, seq, vendor_ubn, vendor_name_raw) VALUES "
+                "('M1', 1, '99887766', '無得標紀錄測試股份有限公司'), "
+                "('M2', 1, '99887766', '無得標紀錄測試股份有限公司')"
+            )
+        )
+        session.commit()
+
+        repo = VendorRepository(session)
+        result = repo.fetch_top_agencies_for_vendors(
+            ["99887766"], VendorFilter(year_from=2024, year_to=2026)
+        )
+
+    agencies = result["99887766"]
+    assert len(agencies) == 2
+    assert [a["award_total"] for a in agencies] == [2000, 1000]
+    assert all(a["agency_name"] == "同名機關" and a["award_count"] == 1 for a in agencies)

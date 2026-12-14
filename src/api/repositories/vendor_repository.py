@@ -7,7 +7,10 @@
 3. 依 Mars 2026-12-09 決定 iii（同 core.v_vendor_award_stats）：
    廠商排行、得標總額、件數、平均決標率與前 3 大往來機關僅計算「單獨得標」（n_winners = 1），
    避免共同得標（多廠商共享同一決標總額）重複加總或捏造分攤比例。
-4. 明細模式的 awards 清單列出該廠商於篩選區間內所有得標紀錄，供檢視完整得標歷程。
+4. 明細模式的 awards 清單列出該廠商於篩選區間內所有得標紀錄（含共同得標），供檢視完整得標歷程；
+   每筆附 n_winners／is_joint，award_amount 為整案決標總額（共同得標不分攤），
+   因此 awards 筆數與金額加總可能大於摘要的單獨得標統計。
+6. 前 3 大往來機關依機關代碼分組，避免不同機關同名時被合併計算。
 5. 年度篩選依 core.award.announce_date（NOT NULL 公告日期）執行區間過濾。
 """
 
@@ -222,6 +225,7 @@ class VendorRepository:
             agency_stats AS (
                 SELECT
                     av.vendor_ubn AS tax_id,
+                    ag.agency_code AS agency_code,
                     ag.agency_name AS agency_name,
                     COUNT(*) AS award_count,
                     COALESCE(SUM(a.award_amount), 0) AS award_total
@@ -234,17 +238,18 @@ class VendorRepository:
                   AND av.vendor_ubn <> :placeholder_ubn
                   AND wc.n_winners = 1
                   AND {where_sql}
-                GROUP BY av.vendor_ubn, ag.agency_name
+                GROUP BY av.vendor_ubn, ag.agency_code, ag.agency_name
             ),
             ranked AS (
                 SELECT
                     tax_id,
+                    agency_code,
                     agency_name,
                     award_count,
                     award_total,
                     ROW_NUMBER() OVER (
                         PARTITION BY tax_id
-                        ORDER BY award_total DESC, award_count DESC, agency_name ASC
+                        ORDER BY award_total DESC, award_count DESC, agency_name ASC, agency_code ASC
                     ) AS rn
                 FROM agency_stats
             )
@@ -287,14 +292,21 @@ class VendorRepository:
 
         stmt = text(
             f"""
+            WITH winner_count AS (
+                SELECT notice_no, COUNT(*) AS n_winners
+                FROM core.award_vendor
+                GROUP BY notice_no
+            )
             SELECT
                 tc.tender_id AS tender_id,
                 tc.case_no AS case_no,
                 tc.title AS title,
                 ag.agency_name AS agency_name,
                 a.award_date AS award_date,
-                a.award_amount AS award_amount
+                a.award_amount AS award_amount,
+                wc.n_winners AS n_winners
             FROM core.award_vendor av
+            JOIN winner_count wc ON wc.notice_no = av.notice_no
             JOIN core.award a ON a.notice_no = av.notice_no
             JOIN core.tender_case tc ON tc.tender_id = a.tender_id
             JOIN core.agency ag ON ag.agency_code = tc.agency_code

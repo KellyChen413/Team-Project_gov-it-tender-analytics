@@ -184,6 +184,8 @@ class VendorService:
                 agency_name=str(item["agency_name"]),
                 award_date=format_date(item["award_date"]),
                 award_amount=format_amount(item["award_amount"], allow_none=True),
+                n_winners=int(item["n_winners"]),
+                is_joint=int(item["n_winners"]) > 1,
             )
             for item in award_rows
         ]

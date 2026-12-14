@@ -32,7 +32,12 @@ class VendorAwardItem(BaseModel):
     title: str = Field(..., description="標案名稱")
     agency_name: str = Field(..., description="機關名稱")
     award_date: str | None = Field(default=None, description="決標日期（YYYY-MM-DD）")
-    award_amount: int | float | None = Field(default=None, description="決標金額（新台幣元）")
+    award_amount: int | float | None = Field(
+        default=None,
+        description="決標金額（新台幣元）；共同得標時為整案總額，不分攤",
+    )
+    n_winners: int = Field(..., description="該案得標廠商家數（1 為單獨得標）")
+    is_joint: bool = Field(..., description="是否為共同得標（n_winners > 1）；摘要統計不計入共同得標")
 
 
 class VendorSummary(BaseModel):

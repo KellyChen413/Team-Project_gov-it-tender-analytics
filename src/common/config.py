@@ -23,6 +23,18 @@ except ImportError:  # pragma: no cover - python-dotenv 應已安裝，保留安
 
 VALID_DB_TARGETS = ("primary", "backup")
 
+_dotenv_loaded = False
+
+
+def _ensure_dotenv_loaded() -> None:
+    """程序內只讀一次 .env（load_dotenv 預設不覆寫既有環境變數，重讀沒有效果）。"""
+    global _dotenv_loaded
+    if _dotenv_loaded:
+        return
+    if load_dotenv is not None:
+        load_dotenv()
+    _dotenv_loaded = True
+
 
 def _module_available(module_name: str) -> bool:
     return importlib.util.find_spec(module_name) is not None
@@ -77,10 +89,9 @@ class Settings:
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
-    """從環境變數（預設先載入 .env）讀取資料庫設定。"""
+    """從環境變數讀取資料庫設定（第一次呼叫時載入 .env，之後不再重讀）。"""
     if env is None:
-        if load_dotenv is not None:
-            load_dotenv()
+        _ensure_dotenv_loaded()
         source: Mapping[str, str] = os.environ
     else:
         source = env
