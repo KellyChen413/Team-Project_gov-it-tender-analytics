@@ -167,18 +167,21 @@ class AuditReport:
 
 
 def mask_db_url(url: str | None) -> str:
-    """遮罩資料庫連線字串中之密碼，避免任何日誌或報告外洩憑證。"""
+    """遮罩資料庫連線字串中之帳號、密碼與主機位址，報告可直接公開存檔。
+
+    只保留驅動、連接埠與資料庫名稱，例如
+    ``postgresql+psycopg2://***@***:5432/tender_db``；查詢參數可能含密碼，一併移除。
+    """
     if not url:
         return ""
     try:
         parts = urlsplit(url)
-        if parts.password:
-            user = parts.username or ""
-            host = parts.hostname or ""
-            port = f":{parts.port}" if parts.port else ""
-            netloc = f"{user}:***@{host}{port}"
-            return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
-        return url
+        if not parts.netloc:
+            return "***"
+        port = f":{parts.port}" if parts.port else ""
+        cred = "***@" if (parts.username or parts.password) else ""
+        netloc = f"{cred}***{port}"
+        return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
     except ValueError:
         return "***"
 
