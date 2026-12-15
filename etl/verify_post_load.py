@@ -3,7 +3,7 @@
 用途：
 1. **離線清洗檔驗證（`--csv-dir`）**：驗證清洗產出之 12 個 CSV 檔（對應 `db/schema.sql` v2.2）
    之列數、金額、PK/FK/孤兒、CHECK、個資移除、空值 15% 白名單與 `load_issue_log` 摘要。
-2. **資料庫入庫後勾稽（`--db-url` 或 `.env`＋選填 `--csv-dir`）**：連線 PostgreSQL 17 核對
+2. **資料庫入庫後勾稽（`--db-url` 或 `.env`＋選填 `--csv-dir`）**：連線 PostgreSQL 16 核對
    各表筆數、決標／預算總金額差異（應為 0.00）、正反向孤兒、條件唯一索引、個資欄位、
    空值 15% 白名單、`core.v_vendor_award_stats` view，以及 `ops.ingest_run`／`ops.load_issue_log`
    拒絕與錯誤清單。
@@ -459,7 +459,7 @@ def compute_csv_baseline(csv_dir: Path, report: AuditReport) -> dict[str, Any]:
 
 
 def verify_database(db_url: str, report: AuditReport, csv_baseline: dict[str, Any] | None = None) -> None:
-    """連線 PostgreSQL 17 執行唯讀入庫後勾稽驗證。"""
+    """連線 PostgreSQL 16 執行唯讀入庫後勾稽驗證。"""
     try:
         from sqlalchemy import create_engine, text
     except ImportError as exc:
