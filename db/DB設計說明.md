@@ -1,10 +1,22 @@
-# 資料庫設計說明 v2（決標資料：標的分類 84、841–849，2024–2026）
+# 資料庫設計說明 v2.2（決標資料：標的分類 84、841–849，2024–2026）
 
 - 撰寫：Mars（與 Claude、agy 討論整理），2026-12-09
 - 檔案（皆在 `db/`）：`schema.sql`（DDL 草稿）、`er-diagram.md`（Mermaid 原始碼，GitHub 會直接顯示成圖）、`ERD_mermaid.svg`（標準鴨爪符號 ER 圖）、`ERD_表格版.png`（依 schema 分色的 ER 圖）
 - 狀態：**設計已定，尚未在 PostgreSQL 實際執行、尚未匯入真實資料驗證**
 - 資料狀態：**決標資料尚未清洗**。流程是先清洗、再入庫（見第 5 節）
 - 部署與設定：由 Tim 負責（見第 7 節）
+
+## 版本紀錄
+
+| 版本 | 日期 | 改了什麼 | 為什麼 | PR |
+|---|---|---|---|---|
+| v1 | 2026-12-01 | 3 張表：`vendor`、`tender_case`（以案號 `case_no` 為主鍵）、`tender_award`（每家得標廠商一列） | 規劃書 v1.2 的草稿 | 專案骨架 |
+| v2 | 2026-12-09 | 拆成 staging（原始文字）／core（正規化、PK/FK）／ops（匯入紀錄、問題紀錄）三層。v1 的 `tender_award` 拆成 `core.award`（一則決標公告一列）與 `core.award_vendor`（決標公告 × 得標廠商）；新增 `agency`、`award_flag`、`category`、`flag_type` 與 `v_vendor_award_stats`；`tender_case` 改以「機關代碼＋案號」識別 | 案號在不同機關會重複，不能單獨當主鍵；一案可能分批決標、有多則決標公告；一則決標可能有多家廠商；原始資料要能追溯，清洗問題要留紀錄 | #62 |
+| v2.1 | 2026-12-09 | `tender_id` 分隔符號統一為 `\|`（例：`3.15.86\|A0S231931`） | 對齊 API 契約與清洗檔 | #62 |
+| v2.2 | 2026-12-10 | `tender_case` 新增 `tender_announce_date`（第一次招標公告日）、`bid_deadline`（截止投標日）、`tender_notice_status`；新增 `staging.raw_pcc_tender`；刪除 `award_vendor.suggested_ubn`，打錯的統編清洗時直接改正，原值留在 `vendor_ubn_raw`；`award_flag.detail` 加 CHECK；`ingest_run.file_md5` 改名 `source_md5`（資料夾用 manifest MD5）；`ingest_run.source_name` 加 `pcc_tender`、`load_issue_log.log_type` 加 `ubn_corrected`；補空值 15% 規則與匯入順序 | 要算「招標到決標天數」；同一家廠商不能因打錯統編拆成兩家；空值過高的欄位逐一檢討 | #65 |
+| v2.2（文件補充） | 2026-12-10 | 只更新本說明：統編改正分「打錯」與「歸戶」兩類，記錄稽核後的對照（schema 未變） | 依入庫前稽核 F-01～F-03 | #67 |
+
+被否決或延後的提案見第 4 節。
 
 ---
 
