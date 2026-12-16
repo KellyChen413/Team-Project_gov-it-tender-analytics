@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.api.routers import health, vendor
+from src.api.routers import health, trend, vendor
 from src.common.db import DatabaseUnavailableError
 
 
@@ -29,7 +29,8 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
     application.include_router(health.router)
-    # 5.1 /tender/search（Mars）與 5.2 /tender/trend（Tim）後續可直接掛載於此處之前或同層
+    # 5.1 /tender/search（Mars）後續可直接掛載於此處同層
+    application.include_router(trend.router)
     application.include_router(vendor.router)
     return application
 
