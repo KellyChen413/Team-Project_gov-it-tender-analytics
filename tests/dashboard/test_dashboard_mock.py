@@ -151,3 +151,52 @@ def test_streamlit_app_boots_and_filters_react() -> None:
     at.sidebar.text_input(key="filter_keyword").set_value("").run()
     at.sidebar.selectbox(key="filter_category").select("843").run()
     assert not at.exception
+
+
+def _run_app_in_api_mode(monkeypatch: pytest.MonkeyPatch, failing: tuple[str, ...]) -> AppTest:
+    """以 API 模式啟動 App；failing 內的端點一律失敗，其餘回傳契約 Mock。"""
+    mock = TenderAPIClient(mode="mock")
+
+    def fake_get_json(self, endpoint, params=None):
+        if endpoint in failing:
+            raise APIError(f"API 回傳 404：{endpoint}")
+        if endpoint == "/health":
+            return {"status": "ok", "database": "backup"}
+        params = params or {}
+        if endpoint == "/tender/vendor":
+            if "tax_id" in params:
+                return mock._load_mock("vendor_detail.json")
+            rows = mock._load_mock("vendor_top.json")
+            rows[0]["company_status"] = None
+            return rows
+        if endpoint == "/tender/search":
+            return mock._load_mock("search.json")
+        group = params.get("group_by", "none")
+        return mock.get_trend(FilterParams(), granularity=params.get("granularity", "month"), group_by=group)
+
+    monkeypatch.setenv("DASHBOARD_DATA_MODE", "api")
+    monkeypatch.setattr(TenderAPIClient, "_get_json", fake_get_json)
+    at = AppTest.from_file("dashboard/app.py", default_timeout=15).run()
+    assert not at.exception
+    return at
+
+
+def test_vendor_tab_works_when_other_apis_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    at = _run_app_in_api_mode(monkeypatch, ("/tender/trend", "/tender/search"))
+    assert not at.error
+    assert at.multiselect(key="vendor_compare_ids").value
+    assert any("商工查無" in m.value for m in at.markdown)
+    # KPI、趨勢分頁、圖表 #2、#3、#7 各自提示，不中斷整頁
+    assert len(at.warning) == 5
+
+
+def test_other_tabs_work_when_vendor_api_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    at = _run_app_in_api_mode(monkeypatch, ("/tender/vendor",))
+    assert len(at.warning) == 1
+    assert any("符合條件共" in c.value for c in at.caption)
+
+
+def test_api_down_shows_single_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    at = _run_app_in_api_mode(monkeypatch, ("/health",))
+    assert len(at.error) >= 1
+    assert not at.tabs

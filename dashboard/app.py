@@ -17,6 +17,8 @@ from __future__ import annotations
 import html
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 # 確保以 `streamlit run dashboard/app.py` 執行時能正確匯入 dashboard.*
@@ -44,6 +46,7 @@ from dashboard.charts_trend import (
     build_monthly_trend_chart,
 )
 from dashboard.charts_vendor import (
+    STATUS_NOT_FOUND,
     build_top_vendors_chart,
     build_vendor_awards_table,
     render_vendor_compare_airtable_html,
@@ -774,6 +777,15 @@ def _render_sidebar() -> tuple[TenderAPIClient, FilterParams, dict]:
     return client, filters, health_info
 
 
+@contextmanager
+def _api_guard() -> Iterator[None]:
+    """單一區塊的 API 失敗只在該區塊提示，不影響其他圖表。"""
+    try:
+        yield
+    except APIError as exc:
+        st.warning(f"此區塊資料載入失敗：{exc}")
+
+
 def _render_kpi_summary(trend_months: list[dict], search_payload: dict) -> None:
     """Swiss 細線單條 KPI 帶：主數字僅決標總額（30px），其餘三項縮為 15px 附註左對齊。"""
     if trend_months:
@@ -884,7 +896,7 @@ def _render_vendor_tab(client: TenderAPIClient, filters: FilterParams) -> None:
                     detail = client.get_vendor_detail(filters, detail_tid)
                     d1, d2, d3, d4 = st.columns(4)
                     d1.metric("統一編號", detail.get("tax_id", "—"))
-                    d2.metric("商工狀態", detail.get("company_status") or "非公司型態")
+                    d2.metric("商工狀態", detail.get("company_status") or STATUS_NOT_FOUND)
                     d3.metric("資本額", format_ntd(detail.get("capital_amount"), compact=True))
                     d4.metric("得標總額", format_ntd(detail.get("award_total"), compact=True))
                     awards_df = build_vendor_awards_table(detail)
@@ -896,8 +908,9 @@ def _render_vendor_tab(client: TenderAPIClient, filters: FilterParams) -> None:
                     st.warning(str(exc))
 
 
-def _render_trend_tab(client: TenderAPIClient, filters: FilterParams, trend_months: list[dict]) -> None:
+def _render_trend_tab(client: TenderAPIClient, filters: FilterParams) -> None:
     """採購趨勢分析分頁（Tim · 5.4.3 圖表 #1、#6）。"""
+    trend_months = client.get_trend(filters, granularity="month", group_by="none")
     with st.container(border=True, key="panel_trend_monthly"):
         st.markdown(
             "<h2 class='section-heading'><span class='section-num'>01 —</span> 每月標案件數與預算總額趨勢</h2>",
@@ -921,11 +934,11 @@ def _render_trend_tab(client: TenderAPIClient, filters: FilterParams, trend_mont
         st.plotly_chart(build_award_rate_trend_chart(trend_rate), use_container_width=True, theme=None)
 
 
-def _render_search_tab(client: TenderAPIClient, filters: FilterParams, search_payload: dict) -> None:
+def _render_search_tab(client: TenderAPIClient, filters: FilterParams) -> None:
     """機關、類別與標案搜尋分頁（Mars · 5.4.2 圖表 #2、#3、#7）。"""
     c_left, c_right = st.columns(2)
     with c_left:
-        with st.container(border=True, key="panel_agencies"):
+        with st.container(border=True, key="panel_agencies"), _api_guard():
             st.markdown(
                 "<h2 class='section-heading'><span class='section-num'>01 —</span> 採購金額前 10 大機關</h2>",
                 unsafe_allow_html=True,
@@ -933,7 +946,7 @@ def _render_search_tab(client: TenderAPIClient, filters: FilterParams, search_pa
             top_agencies = client.get_trend(filters, group_by="agency", top=10)
             st.plotly_chart(build_top_agencies_chart(top_agencies), use_container_width=True, theme=None)
     with c_right:
-        with st.container(border=True, key="panel_category"):
+        with st.container(border=True, key="panel_category"), _api_guard():
             st.markdown(
                 "<h2 class='section-heading'><span class='section-num'>02 —</span> 標案類別占比</h2>",
                 unsafe_allow_html=True,
@@ -941,7 +954,7 @@ def _render_search_tab(client: TenderAPIClient, filters: FilterParams, search_pa
             cat_rows = client.get_trend(filters, group_by="category", top=10)
             st.plotly_chart(build_category_share_chart(cat_rows), use_container_width=True, theme=None)
 
-    with st.container(border=True, key="panel_search"):
+    with st.container(border=True, key="panel_search"), _api_guard():
         h1, h2, h3 = st.columns([3.0, 1.4, 1.4], vertical_alignment="bottom")
         with h1:
             st.markdown(
@@ -968,11 +981,7 @@ def _render_search_tab(client: TenderAPIClient, filters: FilterParams, search_pa
                 key="search_order_by",
             )
 
-        payload = (
-            search_payload
-            if sort_by == "announce_date" and order_by == "desc"
-            else client.search_tenders(filters, sort=sort_by, order=order_by, page=1, page_size=50)
-        )
+        payload = client.search_tenders(filters, sort=sort_by, order=order_by, page=1, page_size=50)
         df = build_search_results_table(payload)
         st.caption(f"符合條件共 {payload.get('total', len(df)):,} 筆（本頁顯示 {len(df)} 筆）")
         if df.empty:
@@ -1016,15 +1025,15 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    try:
-        trend_months = client.get_trend(filters, granularity="month", group_by="none")
-        search_payload = client.search_tenders(filters, page=1, page_size=50)
-    except APIError as exc:
-        st.error(f"資料載入失敗：{exc}")
+    if health_info.get("status") != "ok":
+        st.error(f"資料載入失敗：{health_info.get('detail', 'API 無法連線')}")
         st.info("若後端 FastAPI 尚未啟動，請開啟左側底部「資料來源與連線設定」切換至 Mock 假資料模式。")
         return
 
-    _render_kpi_summary(trend_months, search_payload)
+    with _api_guard():
+        trend_months = client.get_trend(filters, granularity="month", group_by="none")
+        search_payload = {} if trend_months else client.search_tenders(filters, page=1, page_size=50)
+        _render_kpi_summary(trend_months, search_payload)
 
     tab_vendor, tab_trend, tab_search = st.tabs(
         [
@@ -1034,12 +1043,12 @@ def main() -> None:
         ]
     )
 
-    with tab_vendor:
+    with tab_vendor, _api_guard():
         _render_vendor_tab(client, filters)
-    with tab_trend:
-        _render_trend_tab(client, filters, trend_months)
+    with tab_trend, _api_guard():
+        _render_trend_tab(client, filters)
     with tab_search:
-        _render_search_tab(client, filters, search_payload)
+        _render_search_tab(client, filters)
 
 
 if __name__ == "__main__":

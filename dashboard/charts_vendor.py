@@ -27,6 +27,9 @@ from dashboard.charts import (
     safe_records,
 )
 
+# 查無原因不只非公司型態（分公司、大學、事務所也查無公司登記），故不寫明型態
+STATUS_NOT_FOUND = "商工查無"
+
 # 圖表 #4 排名色階（限縮於 #232A3A / #6B7F9E / #899BB4 / #A8B4C4）
 _TOP3_COLORS = [
     PALETTE["primary"],       # #1 深灰藍 #232A3A
@@ -65,7 +68,7 @@ def build_top_vendors_chart(vendors: list[dict[str, Any]]) -> go.Figure:
         raw_name = str(r.get("name") or r.get("tax_id"))
         safe_name = html.escape(raw_name)
         top_ag = (r.get("top_agencies") or [{}])[0].get("agency_name") or "—"
-        status = r.get("company_status") or "非公司型態／查無"
+        status = r.get("company_status") or STATUS_NOT_FOUND
         cap = format_ntd(r.get("capital_amount"), compact=True)
         count = int(r.get("award_count") or 0)
         rate_str = format_pct(r.get("avg_award_rate"))
@@ -204,7 +207,7 @@ def build_vendor_compare_table(vendors: list[dict[str, Any]]) -> pd.DataFrame:
             {
                 "統編": r.get("tax_id", "—"),
                 "廠商名稱": r.get("name", "—"),
-                "商工狀態": r.get("company_status") or "非公司型態／查無",
+                "商工狀態": r.get("company_status") or STATUS_NOT_FOUND,
                 "資本額": format_ntd(r.get("capital_amount"), compact=True),
                 "得標件數": int(r.get("award_count") or 0),
                 "得標總額": format_ntd(r.get("award_total"), compact=True),
@@ -229,7 +232,7 @@ def render_vendor_compare_airtable_html(vendors: list[dict[str, Any]]) -> str:
     for idx, r in enumerate(rows, start=1):
         name = html.escape(str(r.get("name") or "—"))
         tax_id = html.escape(str(r.get("tax_id") or "—"))
-        status = html.escape(str(r.get("company_status") or "非公司型態／查無"))
+        status = html.escape(str(r.get("company_status") or STATUS_NOT_FOUND))
         capital = html.escape(format_ntd(r.get("capital_amount"), compact=True))
         count = int(r.get("award_count") or 0)
         award_val = float(r.get("award_total") or 0)
