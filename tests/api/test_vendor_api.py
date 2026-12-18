@@ -131,6 +131,18 @@ def _create_in_memory_core_session_factory() -> sessionmaker[Session]:
                 """
             )
         )
+        conn.execute(
+            text(
+                """
+                CREATE TABLE core.award_flag (
+                    notice_no TEXT NOT NULL,
+                    flag_code TEXT NOT NULL,
+                    detail TEXT,
+                    PRIMARY KEY (notice_no, flag_code)
+                )
+                """
+            )
+        )
 
         # 機關與分類種子
         conn.execute(
@@ -580,3 +592,52 @@ def test_top_agencies_groups_by_agency_code_not_name() -> None:
     assert len(agencies) == 2
     assert [a["award_total"] for a in agencies] == [2000, 1000]
     assert all(a["agency_name"] == "同名機關" and a["award_count"] == 1 for a in agencies)
+
+
+def test_avg_award_rate_excludes_over_budget_5x_flag() -> None:
+    """帶 over_budget_5x 旗標的決標不計入 avg_award_rate，但保留件數與得標總額。"""
+    from src.api.repositories.vendor_repository import VendorFilter, VendorRepository
+
+    factory = _create_in_memory_core_session_factory()
+    with factory() as session:
+        session.execute(
+            text(
+                "INSERT INTO core.tender_case "
+                "(tender_id, agency_code, case_no, title, category_code, tender_notice_status) VALUES "
+                "('3.79.1|OB1', '3.79.1', 'OB1', '正常案', '842', 'found'), "
+                "('3.79.1|OB2', '3.79.1', 'OB2', '十倍異常案', '842', 'found')"
+            )
+        )
+        session.execute(
+            text(
+                "INSERT INTO core.award "
+                "(notice_no, tender_id, announce_date, award_date, award_amount, budget_amount) VALUES "
+                "('OB_N1', '3.79.1|OB1', '2026-01-10', '2026-01-05', 900, 1000), "
+                "('OB_N2', '3.79.1|OB2', '2026-02-06', '2026-02-05', 10000, 1000)"
+            )
+        )
+        session.execute(
+            text(
+                "INSERT INTO core.award_vendor (notice_no, seq, vendor_ubn, vendor_name_raw) VALUES "
+                "('OB_N1', 1, '99887766', '無得標紀錄測試股份有限公司'), "
+                "('OB_N2', 1, '99887766', '無得標紀錄測試股份有限公司')"
+            )
+        )
+        session.execute(
+            text(
+                "INSERT INTO core.award_flag (notice_no, flag_code) VALUES ('OB_N2', 'over_budget_5x')"
+            )
+        )
+        session.commit()
+
+        repo = VendorRepository(session)
+        filters = VendorFilter(year_from=2024, year_to=2026)
+        top_rows = repo.fetch_top_vendors(filters, top=20)
+        by_id_rows = repo.fetch_vendors_by_tax_ids(["99887766"], filters)
+
+    top_row = next(r for r in top_rows if r["tax_id"] == "99887766")
+    by_id_row = by_id_rows[0]
+    for row in (top_row, by_id_row):
+        assert row["award_count"] == 2
+        assert float(row["award_total"]) == 10900.0
+        assert round(float(row["avg_award_rate"]), 3) == 0.900
