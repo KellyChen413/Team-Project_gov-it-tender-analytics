@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from src.api.schemas.trend import TrendGranularity, TrendGroupBy
 
-_EFFECTIVE_DATE = "COALESCE(a.award_date, a.announce_date)"
+_EFFECTIVE_DATE = "a.announce_date"
 
 _PERIOD_EXPR: dict[TrendGranularity, str] = {
     "month": f"to_char({_EFFECTIVE_DATE}, 'YYYY-MM')",
@@ -83,6 +83,7 @@ class TrendRepository:
                         WHERE a.budget_amount IS NOT NULL
                           AND a.budget_amount > 0
                           AND a.award_amount IS NOT NULL
+                          AND a.award_amount >= 0
                     ) AS avg_award_rate
             FROM core.award a
             JOIN core.tender_case tc ON tc.tender_id = a.tender_id
@@ -129,6 +130,7 @@ class TrendRepository:
                         WHERE a.budget_amount IS NOT NULL
                           AND a.budget_amount > 0
                           AND a.award_amount IS NOT NULL
+                          AND a.award_amount >= 0
                     ) AS avg_award_rate
             FROM core.award a
             JOIN core.tender_case tc ON tc.tender_id = a.tender_id

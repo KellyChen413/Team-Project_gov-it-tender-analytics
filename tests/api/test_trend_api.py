@@ -76,6 +76,8 @@ def test_trend_period_month_default() -> None:
         }
     ]
     assert "YYYY-MM" in fake_db.last_sql
+    assert "a.announce_date BETWEEN" in fake_db.last_sql
+    assert "a.award_amount >= 0" in fake_db.last_sql
 
 
 def test_trend_period_quarter_and_year_and_null_rate() -> None:
