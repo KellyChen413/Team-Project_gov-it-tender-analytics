@@ -1,0 +1,951 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "gov-it-tender-analytics API",
+    "description": "政府資訊服務採購標案與商機分析系統 REST API（對齊 docs/api_contract.md）",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "服務與資料庫健康檢查",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "資料庫無法連線"
+          }
+        }
+      }
+    },
+    "/tender/trend": {
+      "get": {
+        "tags": [
+          "trend"
+        ],
+        "summary": "採購趨勢統計（時間序列／機關分組／標的分類分組）",
+        "description": "依指定時間粒度或分組方式彙整政府資訊服務標案件數、預算總額、決標金額與平均決標率：\n1. `group_by=none`（預設）：依 `granularity`（`month` / `quarter` / `year`）回傳時間序列。\n2. `group_by=agency`：依機關分組，按決標總額由高到低回傳前 `top` 名。\n3. `group_by=category`：依標的分類（84 / 841–849）分組，按決標總額由高到低回傳前 `top` 名。",
+        "operationId": "get_trend_tender_trend_get",
+        "parameters": [
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "month",
+                "quarter",
+                "year"
+              ],
+              "type": "string",
+              "description": "時間粒度：month（預設）、quarter、year（僅於 group_by=none 時生效）",
+              "examples": [
+                "month"
+              ],
+              "default": "month",
+              "title": "Granularity"
+            },
+            "description": "時間粒度：month（預設）、quarter、year（僅於 group_by=none 時生效）"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "none",
+                "agency",
+                "category"
+              ],
+              "type": "string",
+              "description": "分組方式：none（時間序列）、agency（機關排行）、category（標的分類排行）",
+              "examples": [
+                "none"
+              ],
+              "default": "none",
+              "title": "Group By"
+            },
+            "description": "分組方式：none（時間序列）、agency（機關排行）、category（標的分類排行）"
+          },
+          {
+            "name": "year_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "起始西元年（預設 2024）",
+              "examples": [
+                2024
+              ],
+              "title": "Year From"
+            },
+            "description": "起始西元年（預設 2024）"
+          },
+          {
+            "name": "year_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "結束西元年（預設今年）",
+              "examples": [
+                2026
+              ],
+              "title": "Year To"
+            },
+            "description": "結束西元年（預設今年）"
+          },
+          {
+            "name": "agency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "篩選特定機關代碼（例如 3.79.1）",
+              "examples": [
+                "3.79.1"
+              ],
+              "title": "Agency"
+            },
+            "description": "篩選特定機關代碼（例如 3.79.1）"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "篩選特定標的分類代碼（例如 842、843）",
+              "examples": [
+                "842"
+              ],
+              "title": "Category"
+            },
+            "description": "篩選特定標的分類代碼（例如 842、843）"
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "group_by 不為 none 時取前 N 名（預設 10，上限 100）",
+              "examples": [
+                10
+              ],
+              "default": 10,
+              "title": "Top"
+            },
+            "description": "group_by 不為 none 時取前 N 名（預設 10，上限 100）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrendPeriodItem"
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrendGroupItem"
+                      }
+                    }
+                  ],
+                  "title": "Response Get Trend Tender Trend Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "參數組合不合理（例如 year_from > year_to）"
+          },
+          "422": {
+            "description": "參數型別或值域錯誤"
+          },
+          "503": {
+            "description": "資料庫無法連線"
+          }
+        }
+      }
+    },
+    "/tender/vendor": {
+      "get": {
+        "tags": [
+          "vendor"
+        ],
+        "summary": "得標廠商查詢（排行／比較／明細）",
+        "description": "三種模式擇一：\n1. 排行模式：不給 tax_id 與 tax_ids，依單獨得標總額回傳前 top 名（排除佔位廠商 00000000）。\n2. 比較模式：給定 tax_ids（逗號分隔 1–5 個 8 碼統編），依參數順序回傳廠商統計陣列。\n3. 明細模式：給定 tax_id（單一 8 碼統編），回傳單一廠商物件並附帶 awards 得標明細。",
+        "operationId": "get_vendor_tender_vendor_get",
+        "parameters": [
+          {
+            "name": "tax_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "明細模式：單一廠商 8 碼統編（不可與 tax_ids 同時指定）",
+              "examples": [
+                "12345678"
+              ],
+              "title": "Tax Id"
+            },
+            "description": "明細模式：單一廠商 8 碼統編（不可與 tax_ids 同時指定）"
+          },
+          {
+            "name": "tax_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "比較模式：逗號分隔 1–5 個 8 碼統編（不可與 tax_id 同時指定）",
+              "examples": [
+                "12345678,23456789"
+              ],
+              "title": "Tax Ids"
+            },
+            "description": "比較模式：逗號分隔 1–5 個 8 碼統編（不可與 tax_id 同時指定）"
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "排行模式：取前 N 名（預設 10，上限 100）",
+              "default": 10,
+              "title": "Top"
+            },
+            "description": "排行模式：取前 N 名（預設 10，上限 100）"
+          },
+          {
+            "name": "year_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1990,
+              "description": "公告年度起點（西元年，預設 2024）",
+              "default": 2024,
+              "title": "Year From"
+            },
+            "description": "公告年度起點（西元年，預設 2024）"
+          },
+          {
+            "name": "year_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "公告年度終點（西元年，預設今年）",
+              "title": "Year To"
+            },
+            "description": "公告年度終點（西元年，預設今年）"
+          },
+          {
+            "name": "agency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "機關代碼篩選（例：3.79.1）",
+              "title": "Agency"
+            },
+            "description": "機關代碼篩選（例：3.79.1）"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "標的分類代碼篩選（例：842、843，供 Dashboard 連動篩選使用）",
+              "title": "Category"
+            },
+            "description": "標的分類代碼篩選（例：842、843，供 Dashboard 連動篩選使用）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VendorSummary"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/VendorDetail"
+                    }
+                  ],
+                  "title": "Response Get Vendor Tender Vendor Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "參數組合不合理或統編格式錯誤"
+          },
+          "404": {
+            "description": "明細模式統編不存在"
+          },
+          "503": {
+            "description": "資料庫無法連線"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ok"
+            ]
+          },
+          "database": {
+            "type": "string",
+            "title": "Database",
+            "examples": [
+              "primary"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "HealthResponse",
+        "description": "GET /health 回應格式。"
+      },
+      "TopAgencyItem": {
+        "properties": {
+          "agency_name": {
+            "type": "string",
+            "title": "Agency Name",
+            "description": "機關名稱"
+          },
+          "award_count": {
+            "type": "integer",
+            "title": "Award Count",
+            "description": "該機關單獨得標件數"
+          },
+          "award_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Award Total",
+            "description": "該機關單獨得標總金額（新台幣元）"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agency_name",
+          "award_count",
+          "award_total"
+        ],
+        "title": "TopAgencyItem",
+        "description": "單一廠商常往來機關摘要（最多 3 筆，依 award_total 排序）。"
+      },
+      "TrendGroupItem": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "description": "分組名稱（機關名稱或標的分類名稱）",
+            "examples": [
+              "範例部數位發展司"
+            ]
+          },
+          "group_code": {
+            "type": "string",
+            "title": "Group Code",
+            "description": "分組代碼（機關代碼或標的分類代碼）",
+            "examples": [
+              "A.15.2"
+            ]
+          },
+          "tender_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tender Count",
+            "description": "不重複標案數",
+            "examples": [
+              182
+            ]
+          },
+          "budget_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Total",
+            "description": "預算總額（新台幣元）",
+            "examples": [
+              3650000000
+            ]
+          },
+          "award_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Award Count",
+            "description": "決標公告數",
+            "examples": [
+              176
+            ]
+          },
+          "award_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Award Total",
+            "description": "決標總額（新台幣元）",
+            "examples": [
+              3320000000
+            ]
+          },
+          "avg_award_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Award Rate",
+            "description": "平均決標率（award_amount / budget_amount，小數 3 位；無有效預算時為 null）",
+            "examples": [
+              0.928
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "group_code",
+          "tender_count",
+          "award_count"
+        ],
+        "title": "TrendGroupItem",
+        "description": "分組排行模式（group_by=agency 或 category）單筆聚合結果。"
+      },
+      "TrendPeriodItem": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period",
+            "description": "時間區間：month=YYYY-MM、quarter=YYYY-Q1、year=YYYY",
+            "examples": [
+              "2024-03"
+            ]
+          },
+          "tender_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tender Count",
+            "description": "不重複標案數",
+            "examples": [
+              412
+            ]
+          },
+          "budget_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Total",
+            "description": "預算總額（新台幣元）",
+            "examples": [
+              1250000000
+            ]
+          },
+          "award_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Award Count",
+            "description": "決標公告數",
+            "examples": [
+              398
+            ]
+          },
+          "award_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Award Total",
+            "description": "決標總額（新台幣元）",
+            "examples": [
+              1103000000
+            ]
+          },
+          "avg_award_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Award Rate",
+            "description": "平均決標率（award_amount / budget_amount，小數 3 位；無有效預算時為 null）",
+            "examples": [
+              0.912
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "tender_count",
+          "award_count"
+        ],
+        "title": "TrendPeriodItem",
+        "description": "時間序列模式（group_by=none）單筆聚合結果。"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VendorAwardItem": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id",
+            "description": "標案識別碼（機關代碼|案號）"
+          },
+          "case_no": {
+            "type": "string",
+            "title": "Case No",
+            "description": "標案案號"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "標案名稱"
+          },
+          "agency_name": {
+            "type": "string",
+            "title": "Agency Name",
+            "description": "機關名稱"
+          },
+          "award_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Award Date",
+            "description": "決標日期（YYYY-MM-DD）"
+          },
+          "award_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Award Amount",
+            "description": "決標金額（新台幣元）；共同得標時為整案總額，不分攤"
+          },
+          "n_winners": {
+            "type": "integer",
+            "title": "N Winners",
+            "description": "該案得標廠商家數（1 為單獨得標）"
+          },
+          "is_joint": {
+            "type": "boolean",
+            "title": "Is Joint",
+            "description": "是否為共同得標（n_winners > 1）；摘要統計不計入共同得標"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender_id",
+          "case_no",
+          "title",
+          "agency_name",
+          "n_winners",
+          "is_joint"
+        ],
+        "title": "VendorAwardItem",
+        "description": "明細模式下的單筆得標案件紀錄。"
+      },
+      "VendorDetail": {
+        "properties": {
+          "tax_id": {
+            "type": "string",
+            "title": "Tax Id",
+            "description": "統一編號（8 碼數字字串，保留前導 0）"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "採用廠商名稱（商工名稱優先）"
+          },
+          "company_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Status",
+            "description": "商工公司狀態（非公司型態查無時為 null）"
+          },
+          "capital_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Amount",
+            "description": "資本額（新台幣元；非公司型態查無時為 null）"
+          },
+          "award_count": {
+            "type": "integer",
+            "title": "Award Count",
+            "description": "單獨得標件數"
+          },
+          "award_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Award Total",
+            "description": "單獨得標總金額（新台幣元）"
+          },
+          "avg_award_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Award Rate",
+            "description": "平均決標率（award_amount / budget_amount，取小數 3 位；無有效預算時為 null）"
+          },
+          "top_agencies": {
+            "items": {
+              "$ref": "#/components/schemas/TopAgencyItem"
+            },
+            "type": "array",
+            "title": "Top Agencies",
+            "description": "前 3 大往來機關（依得標總額降冪）"
+          },
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/VendorAwardItem"
+            },
+            "type": "array",
+            "title": "Awards",
+            "description": "符合篩選條件的得標案件明細列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tax_id",
+          "name",
+          "award_count",
+          "award_total"
+        ],
+        "title": "VendorDetail",
+        "description": "明細模式回應物件（於 VendorSummary 基礎上附加 awards 得標明細）。"
+      },
+      "VendorSummary": {
+        "properties": {
+          "tax_id": {
+            "type": "string",
+            "title": "Tax Id",
+            "description": "統一編號（8 碼數字字串，保留前導 0）"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "採用廠商名稱（商工名稱優先）"
+          },
+          "company_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Status",
+            "description": "商工公司狀態（非公司型態查無時為 null）"
+          },
+          "capital_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Amount",
+            "description": "資本額（新台幣元；非公司型態查無時為 null）"
+          },
+          "award_count": {
+            "type": "integer",
+            "title": "Award Count",
+            "description": "單獨得標件數"
+          },
+          "award_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Award Total",
+            "description": "單獨得標總金額（新台幣元）"
+          },
+          "avg_award_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Award Rate",
+            "description": "平均決標率（award_amount / budget_amount，取小數 3 位；無有效預算時為 null）"
+          },
+          "top_agencies": {
+            "items": {
+              "$ref": "#/components/schemas/TopAgencyItem"
+            },
+            "type": "array",
+            "title": "Top Agencies",
+            "description": "前 3 大往來機關（依得標總額降冪）"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tax_id",
+          "name",
+          "award_count",
+          "award_total"
+        ],
+        "title": "VendorSummary",
+        "description": "排行模式與比較模式的單一廠商摘要物件。"
+      }
+    }
+  }
+}
