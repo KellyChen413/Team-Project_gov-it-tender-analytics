@@ -17,7 +17,7 @@
 | 編碼 | UTF-8，回應 `Content-Type: application/json` |
 | 日期 | `YYYY-MM-DD`（西元），時間為 ISO 8601 含時區，例如 `2024-03-27T17:00:00+08:00` |
 | 金額 | 新台幣元，數字（不含逗號與單位）。無資料時為 `null` |
-| 決標率 `award_rate` | `award_amount / budget_amount`，取小數 3 位。預算為 `null` 或 `0` 時為 `null` |
+| 決標率 `award_rate` | `award_amount / budget_amount`，取小數 3 位。預算為 `null` 或 `0` 時為 `null`；計算平均決標率 `avg_award_rate` 時排除負值決標與帶 `over_budget_5x` 旗標之極端異常案 |
 | 統編 | API 一律稱為 `tax_id`，8 碼數字字串，保留前導 0。對應資料庫欄位 `vendor.ubn`、`tender_award.winner_ubn` |
 | 年度篩選 | `year_from`、`year_to` 為西元年，預設 2024 至今年 |
 | 空值 | 欄位一律存在，沒有值時回傳 `null`，不省略欄位 |

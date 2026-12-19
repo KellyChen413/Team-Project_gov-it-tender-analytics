@@ -87,6 +87,7 @@ class VendorRepository:
             solo_awards AS (
                 SELECT
                     av.vendor_ubn,
+                    a.notice_no,
                     a.award_amount,
                     a.budget_amount
                 FROM core.award_vendor av
@@ -110,6 +111,12 @@ class VendorRepository:
                          AND sa.budget_amount > 0
                          AND sa.award_amount IS NOT NULL
                          AND sa.award_amount >= 0
+                         AND NOT EXISTS (
+                             SELECT 1
+                             FROM core.award_flag af
+                             WHERE af.notice_no = sa.notice_no
+                               AND af.flag_code = 'over_budget_5x'
+                         )
                         THEN (sa.award_amount * 1.0) / sa.budget_amount
                         ELSE NULL
                     END
@@ -153,6 +160,7 @@ class VendorRepository:
             solo_awards AS (
                 SELECT
                     av.vendor_ubn,
+                    a.notice_no,
                     a.award_amount,
                     a.budget_amount
                 FROM core.award_vendor av
@@ -177,6 +185,12 @@ class VendorRepository:
                          AND sa.budget_amount > 0
                          AND sa.award_amount IS NOT NULL
                          AND sa.award_amount >= 0
+                         AND NOT EXISTS (
+                             SELECT 1
+                             FROM core.award_flag af
+                             WHERE af.notice_no = sa.notice_no
+                               AND af.flag_code = 'over_budget_5x'
+                         )
                         THEN (sa.award_amount * 1.0) / sa.budget_amount
                         ELSE NULL
                     END
