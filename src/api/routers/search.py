@@ -54,8 +54,8 @@ def search_tenders(
     category: str | None = Query(default=None, description="標的分類代碼，例如 843"),
     year_from: int = Query(default=DEFAULT_YEAR_FROM, ge=1990, le=2100, description="公告年度起點（西元年）"),
     year_to: int | None = Query(default=None, ge=1990, le=2100, description="公告年度終點（西元年，預設今年）"),
-    budget_min: int | None = Query(default=None, ge=0, description="預算下限（元）"),
-    budget_max: int | None = Query(default=None, ge=0, description="預算上限（元）"),
+    budget_min: int | None = Query(default=None, description="預算下限（元）"),
+    budget_max: int | None = Query(default=None, description="預算上限（元）"),
     status: Literal["open", "awarded", "failed"] | None = Query(default=None, description="標案狀態"),
     sort: Literal["announce_date", "budget_amount", "award_amount"] = Query(
         default="announce_date",

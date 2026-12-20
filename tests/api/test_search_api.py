@@ -276,13 +276,20 @@ def test_pagination(client: TestClient) -> None:
     "params",
     [
         {"year_from": 2026, "year_to": 2024},
-        {"budget_min": 100, "budget_max": 10},
     ],
 )
 def test_bad_combinations_return_400(client: TestClient, params: dict) -> None:
     resp = client.get("/tender/search", params=params)
     assert resp.status_code == 400
     assert "detail" in resp.json()
+
+
+def test_inverted_budget_range_returns_empty_not_400(client: TestClient) -> None:
+    # 契約第 1 節的 400 只列 year_from > year_to；預算區間顛倒視為查無資料
+    resp = client.get("/tender/search", params={"budget_min": 100, "budget_max": 10})
+    assert resp.status_code == 200
+    assert resp.json()["items"] == []
+    assert resp.json()["total"] == 0
 
 
 @pytest.mark.parametrize(
@@ -293,7 +300,7 @@ def test_bad_combinations_return_400(client: TestClient, params: dict) -> None:
         {"sort": "title"},
         {"order": "up"},
         {"status": "closed"},
-        {"budget_min": -1},
+        {"budget_min": "abc"},
         {"year_from": "abc"},
     ],
 )

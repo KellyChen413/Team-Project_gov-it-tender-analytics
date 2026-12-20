@@ -91,9 +91,6 @@ class SearchService:
         # 參數檢查（型別錯誤由 FastAPI 回 422，這裡只管組合是否合理）
         if filters.year_from > filters.year_to:
             raise SearchValidationError("year_from 不可大於 year_to")
-        if filters.budget_min is not None and filters.budget_max is not None:
-            if filters.budget_min > filters.budget_max:
-                raise SearchValidationError("budget_min 不可大於 budget_max")
         if sort not in SORT_COLUMNS:
             raise SearchValidationError(f"sort 只能是 {', '.join(SORT_COLUMNS)}")
         if order not in SORT_ORDERS:
