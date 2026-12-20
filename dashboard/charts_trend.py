@@ -71,7 +71,7 @@ def build_monthly_trend_chart(rows: list[dict[str, Any]]) -> go.Figure:
             y=counts,
             name="標案件數（件）",
             marker=dict(
-                color="#bfdbfe",
+                color=PALETTE["neutral_bar"],
                 line=dict(color=PALETTE["primary"], width=1.0),
                 cornerradius=4,
             ),
@@ -155,7 +155,7 @@ def build_monthly_trend_chart(rows: list[dict[str, Any]]) -> go.Figure:
     fig.update_layout(hovermode="x unified")
     return apply_chart_theme(
         fig,
-        title="圖表 #1｜每月標案件數與預算／決標總額趨勢",
+        title="",
         height=390,
         show_legend=True,
     )
@@ -233,7 +233,7 @@ def build_award_rate_trend_chart(rows: list[dict[str, Any]]) -> go.Figure:
     fig.update_yaxes(title_text="平均決標率（%）", range=[y_min, y_max], ticksuffix="%")
     return apply_chart_theme(
         fig,
-        title="圖表 #6｜平均決標率趨勢",
+        title="",
         height=360,
         show_legend=False,
     )

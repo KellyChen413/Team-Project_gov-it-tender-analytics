@@ -38,6 +38,8 @@ def test_monthly_trend_chart_sorts_periods_and_marks_peak() -> None:
 
     assert len(fig.data) == 3  # Bar + 預算線 + 決標線
     assert list(fig.data[0].x) == ["2024-01", "2024-02", "2024-03", "2024-04"]
+    assert fig.data[0].marker.color == "#A8B4C4"
+    assert (fig.layout.title.text or "") == ""
     assert fig.layout.hovermode == "x unified"
     assert any("高峰" in (a.text or "") for a in fig.layout.annotations)
 
