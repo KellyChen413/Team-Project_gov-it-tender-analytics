@@ -60,6 +60,9 @@ STATUS_LABELS = {
 
 EMPTY_TEXT = "—"
 
+# 圖表 #7：金額欄（整數顯示、可排序）
+AMOUNT_COLUMNS = ["預算金額", "決標金額"]
+
 
 # ── 共用小工具 ────────────────────────────────────────
 
@@ -372,12 +375,12 @@ def _format_category(item: dict[str, Any]) -> str:
     return f"{code} {name}".strip() or EMPTY_TEXT
 
 
-def _amount_or_none(value: Any) -> float | None:
-    """金額欄：保留數值供排序；None 或無法轉換時回傳 None。"""
+def _amount_or_none(value: Any) -> int | None:
+    """金額欄：四捨五入到元、保留整數供排序；None 或無法轉換時回傳 None。"""
     if value is None:
         return None
     try:
-        return float(value)
+        return int(round(float(value)))
     except (TypeError, ValueError):
         return None
 
@@ -412,4 +415,9 @@ def build_search_results_table(search_payload: dict[str, Any] | None) -> pd.Data
                 "得標廠商": _format_vendors(it.get("vendors")),
             }
         )
-    return pd.DataFrame(records)
+    df = pd.DataFrame(records)
+    # 金額欄用可為空的整數型別（Int64）：顯示 264000 而不是 264000.0，缺值顯示空白，仍可依數值排序
+    for col in AMOUNT_COLUMNS:
+        if col in df.columns:
+            df[col] = df[col].astype("Int64")
+    return df

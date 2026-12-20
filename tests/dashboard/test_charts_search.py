@@ -204,10 +204,25 @@ def test_search_table_formats_amount_status_and_category() -> None:
     # 金額保留數值，表格才能依金額排序
     assert row["預算金額"] == 4800000
     assert pd.isna(row["決標金額"])
+
     assert row["決標日期"] == "—"
     assert row["狀態"] == "已決標"
     assert row["分類"] == "842 軟體執行服務"
     assert row["得標廠商"] == "甲公司（12345678）、乙公司（23456789）"
+
+
+def test_search_table_amounts_are_sortable_integers() -> None:
+    payload = {"items": [
+        {"tender_id": "a", "budget_amount": 264000.0, "award_amount": 261000.4},
+        {"tender_id": "b", "budget_amount": None, "award_amount": 1500000},
+    ]}
+    df = build_search_results_table(payload)
+    # 整數型別：顯示不帶 .0，缺值為空，可依數值排序
+    assert str(df["預算金額"].dtype) == "Int64"
+    assert str(df["決標金額"].dtype) == "Int64"
+    assert df["決標金額"].tolist() == [261000, 1500000]
+    assert pd.isna(df["預算金額"].iloc[1])
+    assert df.sort_values("決標金額", ascending=False)["標案識別碼"].tolist() == ["b", "a"]
 
 
 def test_search_table_empty_payload() -> None:
