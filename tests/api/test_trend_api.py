@@ -191,4 +191,5 @@ def test_openapi_json_is_exported_and_in_sync() -> None:
     assert exported == live
     assert "/tender/trend" in exported["paths"]
     assert "/tender/vendor" in exported["paths"]
+    assert "/tender/search" in exported["paths"]
     assert "/health" in exported["paths"]
