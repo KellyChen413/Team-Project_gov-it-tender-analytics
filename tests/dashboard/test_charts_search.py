@@ -225,6 +225,19 @@ def test_search_table_amounts_are_sortable_integers() -> None:
     assert df.sort_values("決標金額", ascending=False)["標案識別碼"].tolist() == ["b", "a"]
 
 
+def test_search_table_award_rate_sorts_numerically() -> None:
+    payload = {"items": [
+        {"tender_id": "a", "award_rate": 0.095},
+        {"tender_id": "b", "award_rate": 0.1},
+        {"tender_id": "c", "award_rate": None},
+    ]}
+    df = build_search_results_table(payload)
+    # 數值欄：9.5 要排在 10.0 前面（文字排序會相反），缺值為空
+    assert df["決標率（%）"].tolist()[:2] == [9.5, 10.0]
+    assert pd.isna(df["決標率（%）"].iloc[2])
+    assert df.sort_values("決標率（%）")["標案識別碼"].tolist()[:2] == ["a", "b"]
+
+
 def test_search_table_empty_payload() -> None:
     assert build_search_results_table(None).empty
     assert build_search_results_table({"items": []}).empty

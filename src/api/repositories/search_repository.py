@@ -209,8 +209,7 @@ class SearchRepository:
             SELECT
                 a.tender_id        AS tender_id,
                 av.vendor_ubn      AS vendor_ubn,
-                v.vendor_name      AS vendor_name,
-                av.vendor_name_raw AS vendor_name_raw
+                v.vendor_name      AS vendor_name
             FROM core.award a
             JOIN core.award_vendor av ON av.notice_no = a.notice_no
             JOIN core.vendor v ON v.vendor_ubn = av.vendor_ubn

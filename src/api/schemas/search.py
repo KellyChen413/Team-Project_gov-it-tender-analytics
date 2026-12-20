@@ -10,9 +10,9 @@ from pydantic import BaseModel, Field
 class SearchVendorItem(BaseModel):
     """標案的一家得標廠商。"""
 
-    # 佔位廠商（統編查不到）回傳 null，名稱改用公告上的原始名稱
+    # 佔位廠商（統編查不到）依契約第 1 節回傳 tax_id="00000000"、name="UNKNOWN"
     tax_id: str = Field(..., description="統一編號（8 碼數字字串）；統編不明時為佔位 00000000")
-    name: str = Field(..., description="廠商名稱（商工名稱優先；統編不明時為公告原始名稱）")
+    name: str = Field(..., description="廠商名稱（商工名稱優先；統編不明時為佔位 UNKNOWN）")
 
 
 class SearchItem(BaseModel):

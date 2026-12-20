@@ -391,6 +391,17 @@ def _format_status(status: Any) -> str:
     return STATUS_LABELS.get(key, key or EMPTY_TEXT)
 
 
+def _rate_pct_or_none(rate: Any) -> float | None:
+    """把 0~1 的決標率轉成百分比數值（0.934 -> 93.4）；缺值回傳 None。"""
+    if rate is None:
+        return None
+    try:
+        value = float(rate)
+    except (TypeError, ValueError):
+        return None
+    return round(value * 100, 1)
+
+
 def build_search_results_table(search_payload: dict[str, Any] | None) -> pd.DataFrame:
     """圖表 #7：標案搜尋結果表格（/tender/search）。
 
@@ -411,7 +422,8 @@ def build_search_results_table(search_payload: dict[str, Any] | None) -> pd.Data
                 # 金額保留數值（SD 第 11 節：可排序表格），缺值為 NaN，由 st.dataframe 顯示空白
                 "預算金額": _amount_or_none(it.get("budget_amount")),
                 "決標金額": _amount_or_none(it.get("award_amount")),
-                "決標率": format_pct(it.get("award_rate")),
+                # 決標率保留數值（百分比、小數 1 位），點欄位標題才會依大小排序，不會照字面排
+                "決標率（%）": _rate_pct_or_none(it.get("award_rate")),
                 "得標廠商": _format_vendors(it.get("vendors")),
             }
         )

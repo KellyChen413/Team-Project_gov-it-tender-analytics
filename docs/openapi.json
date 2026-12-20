@@ -876,7 +876,7 @@
           "name": {
             "type": "string",
             "title": "Name",
-            "description": "廠商名稱（商工名稱優先；統編不明時為公告原始名稱）"
+            "description": "廠商名稱（商工名稱優先；統編不明時為佔位 UNKNOWN）"
           }
         },
         "type": "object",
