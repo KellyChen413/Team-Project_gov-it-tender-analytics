@@ -8,5 +8,5 @@ beautifulsoup4
 scikit-learn
 python-dotenv
 openpyxl
-streamlit
+streamlit>=1.51
 plotly

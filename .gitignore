@@ -234,3 +234,5 @@ data/processed/
 *.jsonl
 /*.json
 Claude outputs/
+graphify-out/
+

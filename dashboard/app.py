@@ -446,25 +446,37 @@ def _inject_styles() -> None:
             background: transparent !important;
             margin-bottom: 18px !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        /* 1.51–1.6x 用 button[data-baseweb="tab"]；1.68 起改為 [data-testid="stTab"]，兩組並列 */
+        div[data-testid="stTabs"] button[data-baseweb="tab"],
+        div[data-testid="stTabs"] [data-testid="stTab"] {
             padding: 0.55rem 0.1rem 0.75rem !important;
             background: transparent !important;
             color: var(--sec-mid) !important;
             border: 0 !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+        div[data-testid="stTabs"] button[data-baseweb="tab"] p,
+        div[data-testid="stTabs"] [data-testid="stTab"] p {
             font-size: 17px !important;
             font-weight: 600 !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
+        div[data-testid="stTabs"] button[data-baseweb="tab"]:hover,
+        div[data-testid="stTabs"] [data-testid="stTab"]:hover {
             color: var(--primary) !important;
         }
-        div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+        div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"],
+        div[data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] {
             color: var(--primary) !important;
         }
         div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
             background-color: var(--primary) !important;
             height: 2px !important;
+        }
+        /* 1.68 沒有 tab-highlight，選取底線改畫在分頁本身；排除舊版 button 以免和 tab-highlight 疊成兩條 */
+        div[data-testid="stTabs"] [data-testid="stTab"]:not([data-baseweb="tab"]) {
+            border-bottom: 2px solid transparent !important;
+        }
+        div[data-testid="stTabs"] [data-testid="stTab"]:not([data-baseweb="tab"])[aria-selected="true"] {
+            border-bottom-color: var(--primary) !important;
         }
 
         /* ================= Swiss 細線圖表節區塊 ================= */
@@ -716,8 +728,8 @@ def _render_sidebar() -> tuple[TenderAPIClient, FilterParams, dict]:
     # 分組 2：找什麼
     st.sidebar.markdown("<div class='sb-group-label spaced'>找什麼</div>", unsafe_allow_html=True)
     keyword = st.sidebar.text_input(
-        "關鍵字搜尋",
-        placeholder="標案、機關或廠商名稱…",
+        "標案名稱關鍵字",
+        placeholder="例：系統、資安…",
         key="filter_keyword",
     )
     selected_status = st.sidebar.selectbox(
@@ -726,8 +738,10 @@ def _render_sidebar() -> tuple[TenderAPIClient, FilterParams, dict]:
         format_func=lambda s: STATUS_LABELS[s],
         key="filter_status",
     )
+    if keyword.strip() or selected_status:
+        st.sidebar.caption("關鍵字與標案狀態只套用於「標案搜尋結果」表格，上方指標與圖表為全部資料。")
 
-    if st.sidebar.button("重設全部篩選", use_container_width=True):
+    if st.sidebar.button("重設全部篩選", width="stretch"):
         for k in ("filter_years", "filter_agency", "filter_category", "filter_keyword", "filter_status"):
             if k in st.session_state:
                 del st.session_state[k]
@@ -854,7 +868,7 @@ def _render_vendor_tab(client: TenderAPIClient, filters: FilterParams) -> None:
                 key="vendor_top_n",
             )
         vendors_top = client.get_vendors_top(filters, top=int(top_n))
-        st.plotly_chart(build_top_vendors_chart(vendors_top), use_container_width=True, theme=None)
+        st.plotly_chart(build_top_vendors_chart(vendors_top), width="stretch", theme=None)
 
     # 02 — 圖表 #5（Airtable 單一比較表＋單一廠商歷次得標明細）
     with st.container(border=True, key="panel_vendor_compare"):
@@ -903,7 +917,7 @@ def _render_vendor_tab(client: TenderAPIClient, filters: FilterParams) -> None:
                     if awards_df.empty:
                         st.info("此廠商於目前篩選條件下無明細案件。")
                     else:
-                        st.dataframe(awards_df, use_container_width=True, hide_index=True)
+                        st.dataframe(awards_df, width="stretch", hide_index=True)
                 except APIError as exc:
                     st.warning(str(exc))
 
@@ -916,7 +930,7 @@ def _render_trend_tab(client: TenderAPIClient, filters: FilterParams) -> None:
             "<h2 class='section-heading'><span class='section-num'>01 —</span> 每月標案件數與預算總額趨勢</h2>",
             unsafe_allow_html=True,
         )
-        st.plotly_chart(build_monthly_trend_chart(trend_months), use_container_width=True, theme=None)
+        st.plotly_chart(build_monthly_trend_chart(trend_months), width="stretch", theme=None)
 
     with st.container(border=True, key="panel_trend_rate"):
         st.markdown(
@@ -931,7 +945,7 @@ def _render_trend_tab(client: TenderAPIClient, filters: FilterParams) -> None:
             key="trend_rate_granularity",
         )
         trend_rate = client.get_trend(filters, granularity=gran, group_by="none")
-        st.plotly_chart(build_award_rate_trend_chart(trend_rate), use_container_width=True, theme=None)
+        st.plotly_chart(build_award_rate_trend_chart(trend_rate), width="stretch", theme=None)
 
 
 def _render_search_tab(client: TenderAPIClient, filters: FilterParams) -> None:
@@ -944,7 +958,7 @@ def _render_search_tab(client: TenderAPIClient, filters: FilterParams) -> None:
                 unsafe_allow_html=True,
             )
             top_agencies = client.get_trend(filters, group_by="agency", top=10)
-            st.plotly_chart(build_top_agencies_chart(top_agencies), use_container_width=True, theme=None)
+            st.plotly_chart(build_top_agencies_chart(top_agencies), width="stretch", theme=None)
     with c_right:
         with st.container(border=True, key="panel_category"), _api_guard():
             st.markdown(
@@ -952,7 +966,7 @@ def _render_search_tab(client: TenderAPIClient, filters: FilterParams) -> None:
                 unsafe_allow_html=True,
             )
             cat_rows = client.get_trend(filters, group_by="category", top=10)
-            st.plotly_chart(build_category_share_chart(cat_rows), use_container_width=True, theme=None)
+            st.plotly_chart(build_category_share_chart(cat_rows), width="stretch", theme=None)
 
     with st.container(border=True, key="panel_search"), _api_guard():
         h1, h2, h3 = st.columns([3.0, 1.4, 1.4], vertical_alignment="bottom")
@@ -987,7 +1001,19 @@ def _render_search_tab(client: TenderAPIClient, filters: FilterParams) -> None:
         if df.empty:
             st.info("目前篩選條件下無符合標案。")
         else:
-            st.dataframe(df, use_container_width=True, hide_index=True)
+            st.dataframe(
+                df,
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    # 值已是百分比（93.4），不可用 format="percent"
+                    "決標率（%）": st.column_config.NumberColumn(format="%.1f%%"),
+                    "預算金額": st.column_config.NumberColumn(format="localized"),
+                    "決標金額": st.column_config.NumberColumn(format="localized"),
+                },
+            )
+            if "決標率（%）" in df.columns and (df["決標率（%）"] > 100).any():
+                st.caption("決標率超過 100% 表示決標金額高於預算，經核對為公告原文，可能為機關登錄錯誤，資料保留原值。")
 
 
 def main() -> None:
