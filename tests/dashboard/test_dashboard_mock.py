@@ -229,6 +229,7 @@ def test_kpi_award_rate_weighted_by_award_count() -> None:
     assert _weighted_award_rate(months) == pytest.approx(0.8)
     assert _weighted_award_rate([]) is None
     assert _weighted_award_rate([{"avg_award_rate": None, "award_count": 5}]) is None
+    assert _weighted_award_rate([{"avg_award_rate": 0.9, "award_count": 0}]) is None
 
 
 def test_kpi_tender_count_not_double_counted(monkeypatch: pytest.MonkeyPatch) -> None:
