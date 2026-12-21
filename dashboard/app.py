@@ -249,7 +249,7 @@ def _inject_styles() -> None:
             border-color: var(--sec-mid) !important;
             background-color: var(--surface) !important;
         }
-        div[role="radiogroup"] label[data-baseweb="radio"] input:checked + div,
+        div[role="radiogroup"] label[data-baseweb="radio"]:has(input:checked) > div:first-child,
         div[role="radiogroup"] label[data-baseweb="radio"][aria-checked="true"] > div:first-child {
             border-color: var(--primary) !important;
             background-color: var(--primary) !important;
