@@ -1,0 +1,3 @@
+[theme]
+# 與 dashboard/app.py 的 --primary 一致；1.68 分頁選取色等元件會用到
+primaryColor = "#232A3A"

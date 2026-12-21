@@ -139,7 +139,7 @@ def test_formatters() -> None:
 
 
 def test_streamlit_app_boots_and_filters_react() -> None:
-    at = AppTest.from_file("dashboard/app.py", default_timeout=15)
+    at = AppTest.from_file(str(_REPO_ROOT / "dashboard" / "app.py"), default_timeout=15)
     at.run()
     assert not at.exception
 
@@ -176,7 +176,7 @@ def _run_app_in_api_mode(monkeypatch: pytest.MonkeyPatch, failing: tuple[str, ..
 
     monkeypatch.setenv("DASHBOARD_DATA_MODE", "api")
     monkeypatch.setattr(TenderAPIClient, "_get_json", fake_get_json)
-    at = AppTest.from_file("dashboard/app.py", default_timeout=15).run()
+    at = AppTest.from_file(str(_REPO_ROOT / "dashboard" / "app.py"), default_timeout=15).run()
     assert not at.exception
     return at
 
@@ -200,3 +200,20 @@ def test_api_down_shows_single_error(monkeypatch: pytest.MonkeyPatch) -> None:
     at = _run_app_in_api_mode(monkeypatch, ("/health",))
     assert len(at.error) >= 1
     assert not at.tabs
+
+
+def test_mock_keyword_only_scopes_search(mock_client: TenderAPIClient) -> None:
+    """Mock 與真實 API 一致：關鍵字、狀態不影響類別占比與廠商排名。"""
+    kw = FilterParams(keyword="雲端資安", status="awarded")
+    assert mock_client.get_trend(kw, group_by="category", top=10) == mock_client.get_trend(
+        FilterParams(), group_by="category", top=10
+    )
+    assert mock_client.get_vendors_top(kw) == mock_client.get_vendors_top(FilterParams())
+
+
+def test_keyword_scope_caption_shows_only_when_filtering() -> None:
+    at = AppTest.from_file(str(_REPO_ROOT / "dashboard" / "app.py"), default_timeout=15).run()
+    note = "只套用於「標案搜尋結果」"
+    assert not any(note in c.value for c in at.sidebar.caption)
+    at.sidebar.text_input(key="filter_keyword").set_value("系統").run()
+    assert any(note in c.value for c in at.sidebar.caption)

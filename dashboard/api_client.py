@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -238,7 +238,8 @@ class TenderAPIClient:
 
         if group_by == "category":
             # docs/api/mock 尚未獨立提供 trend_category.json，由 search.json 依契約格式即時彙整
-            search_res = self.search_tenders(filters, page=1, page_size=100)
+            # 與真實 /tender/trend 一致：關鍵字、狀態只套用於標案搜尋
+            search_res = self.search_tenders(replace(filters, keyword=None, status=None), page=1, page_size=100)
             grouped: dict[str, dict[str, Any]] = {}
             for it in search_res["items"]:
                 code = str(it.get("category") or "未分類")
@@ -336,13 +337,6 @@ class TenderAPIClient:
                     for r in rows
                     if any(a.get("agency_name") == target_name for a in r.get("top_agencies") or [])
                 ]
-        if filters.keyword:
-            kw = filters.keyword.strip().lower()
-            rows = [
-                r
-                for r in rows
-                if kw in str(r.get("name") or "").lower() or kw in str(r.get("tax_id") or "").lower()
-            ]
         rows.sort(key=lambda r: r.get("award_total") or 0, reverse=True)
         return rows[:top]
 
