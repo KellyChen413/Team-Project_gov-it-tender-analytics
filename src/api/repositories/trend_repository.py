@@ -84,6 +84,12 @@ class TrendRepository:
                           AND a.budget_amount > 0
                           AND a.award_amount IS NOT NULL
                           AND a.award_amount >= 0
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM core.award_flag af
+                              WHERE af.notice_no = a.notice_no
+                                AND af.flag_code = 'over_budget_5x'
+                          )
                     ) AS avg_award_rate
             FROM core.award a
             JOIN core.tender_case tc ON tc.tender_id = a.tender_id
@@ -131,6 +137,12 @@ class TrendRepository:
                           AND a.budget_amount > 0
                           AND a.award_amount IS NOT NULL
                           AND a.award_amount >= 0
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM core.award_flag af
+                              WHERE af.notice_no = a.notice_no
+                                AND af.flag_code = 'over_budget_5x'
+                          )
                     ) AS avg_award_rate
             FROM core.award a
             JOIN core.tender_case tc ON tc.tender_id = a.tender_id
