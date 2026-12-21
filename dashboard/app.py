@@ -800,14 +800,23 @@ def _api_guard() -> Iterator[None]:
         st.warning(f"此區塊資料載入失敗：{exc}")
 
 
-def _render_kpi_summary(trend_months: list[dict], search_payload: dict) -> None:
+def _weighted_award_rate(trend_months: list[dict]) -> float | None:
+    """全區間平均決標率：以每月決標公告數加權，避免件數少的月份權重過大。"""
+    # shortcut: 權重含少數不計決標率的公告（全庫 13 筆），API 提供全區間平均時改用
+    rows = [r for r in trend_months if r.get("avg_award_rate") is not None]
+    weight = sum(int(r.get("award_count") or 0) for r in rows)
+    if not weight:
+        return None
+    return sum(float(r["avg_award_rate"]) * int(r.get("award_count") or 0) for r in rows) / weight
+
+
+def _render_kpi_summary(trend_months: list[dict], tender_count: int, search_payload: dict) -> None:
     """Swiss 細線單條 KPI 帶：主數字僅決標總額（30px），其餘三項縮為 15px 附註左對齊。"""
     if trend_months:
-        tender_cnt = sum(int(r.get("tender_count") or 0) for r in trend_months)
+        tender_cnt = tender_count
         award_total = sum(float(r.get("award_total") or 0) for r in trend_months)
         budget_total = sum(float(r.get("budget_total") or 0) for r in trend_months)
-        rates = [float(r["avg_award_rate"]) for r in trend_months if r.get("avg_award_rate") is not None]
-        avg_rate = sum(rates) / len(rates) if rates else None
+        avg_rate = _weighted_award_rate(trend_months)
     else:
         items = search_payload.get("items", [])
         tender_cnt = int(search_payload.get("total") or len(items))
@@ -1059,7 +1068,8 @@ def main() -> None:
     with _api_guard():
         trend_months = client.get_trend(filters, granularity="month", group_by="none")
         search_payload = {} if trend_months else client.search_tenders(filters, page=1, page_size=50)
-        _render_kpi_summary(trend_months, search_payload)
+        tender_count = client.get_tender_count(filters) if trend_months else 0
+        _render_kpi_summary(trend_months, tender_count, search_payload)
 
     tab_vendor, tab_trend, tab_search = st.tabs(
         [
