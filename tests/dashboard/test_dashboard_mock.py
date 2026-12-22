@@ -13,6 +13,7 @@ import plotly.graph_objects as go
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from dashboard.app import _weighted_award_rate
 from dashboard.api_client import APIError, FilterParams, TenderAPIClient
 from dashboard.charts import format_ntd, format_pct
 from dashboard.charts_search import (
@@ -217,3 +218,37 @@ def test_keyword_scope_caption_shows_only_when_filtering() -> None:
     assert not any(note in c.value for c in at.sidebar.caption)
     at.sidebar.text_input(key="filter_keyword").set_value("系統").run()
     assert any(note in c.value for c in at.sidebar.caption)
+
+
+def test_kpi_award_rate_weighted_by_award_count() -> None:
+    months = [
+        {"avg_award_rate": 0.9, "award_count": 300},
+        {"avg_award_rate": 0.5, "award_count": 100},
+        {"avg_award_rate": None, "award_count": 50},
+    ]
+    assert _weighted_award_rate(months) == pytest.approx(0.8)
+    assert _weighted_award_rate([]) is None
+    assert _weighted_award_rate([{"avg_award_rate": None, "award_count": 5}]) is None
+    assert _weighted_award_rate([{"avg_award_rate": 0.9, "award_count": 0}]) is None
+
+
+def test_kpi_tender_count_not_double_counted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """跨月分批決標：依月份加總為 3，實際只有 2 件。"""
+    calls: list[dict] = []
+
+    def fake_get_json(self, endpoint, params=None):
+        calls.append(params)
+        if params["group_by"] == "category":
+            return [{"tender_count": 1}, {"tender_count": 1}]
+        return [{"tender_count": 2}, {"tender_count": 1}]
+
+    monkeypatch.setattr(TenderAPIClient, "_get_json", fake_get_json)
+    client = TenderAPIClient(mode="api")
+    assert client.get_tender_count(FilterParams(agency="3.79.1", keyword="系統", status="failed")) == 2
+    assert calls[0]["agency"] == "3.79.1"
+    assert "keyword" not in calls[0] and "status" not in calls[0]
+
+
+def test_kpi_tender_count_mock_matches_months(mock_client: TenderAPIClient) -> None:
+    months = mock_client.get_trend(FilterParams())
+    assert mock_client.get_tender_count(FilterParams()) == sum(r["tender_count"] for r in months)

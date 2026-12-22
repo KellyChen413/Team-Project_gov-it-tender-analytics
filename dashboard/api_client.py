@@ -314,6 +314,16 @@ class TenderAPIClient:
             result.append(rec)
         return result
 
+    def get_tender_count(self, filters: FilterParams) -> int:
+        """區間內不重複的標案件數（KPI 用）。
+
+        每個標案只屬於一個分類，依分類加總不會重複；依月份加總會重複計算跨月分批決標的標案。
+        """
+        # Mock 的分類資料只由少數搜尋範例彙整，改用月份加總才與其他 KPI 一致
+        group_by = "none" if self.mode == "mock" else "category"
+        rows = self.get_trend(filters, group_by=group_by, top=100)
+        return sum(int(r.get("tender_count") or 0) for r in rows)
+
     # ------------------------------------------------------------------
     # GET /tender/vendor（Kelly 負責後端；圖表 #4、#5 與單一廠商明細）
     # ------------------------------------------------------------------
