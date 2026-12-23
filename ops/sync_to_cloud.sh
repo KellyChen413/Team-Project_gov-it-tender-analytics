@@ -59,7 +59,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo ">>> [1/5] 前置檢查：確認雲端備援庫已建立同名角色（tender_owner / tender_etl / tender_api）與 pg_trgm..."
+echo ">>> [1/5] 前置檢查：確認地端主庫非空，且雲端備援庫已建立同名角色（tender_owner / tender_etl / tender_api）與 pg_trgm..."
+if [[ "${ALLOW_EMPTY_SYNC:-false}" != "true" ]]; then
+  PRIMARY_AWARD_CNT="$(psql "$PRIMARY_URL" -v ON_ERROR_STOP=1 -q -t -A -c "SELECT COUNT(*) FROM core.award;")"
+  if [[ -z "$PRIMARY_AWARD_CNT" || "$PRIMARY_AWARD_CNT" -le 0 ]]; then
+    echo "錯誤：地端主庫 core.award 筆數為 ${PRIMARY_AWARD_CNT:-0}，已中止同步以避免覆蓋清空雲端備援庫！" >&2
+    echo "若確定要同步空庫，請明確設定 ALLOW_EMPTY_SYNC=true 後再執行。" >&2
+    exit 1
+  fi
+  echo "    地端主庫檢查通過（core.award 共 ${PRIMARY_AWARD_CNT} 筆）。"
+fi
 MISSING_ROLES="$(psql "$BACKUP_URL" -v ON_ERROR_STOP=1 -q -t -A <<'SQL'
 WITH required(rolname) AS (
     VALUES ('tender_owner'), ('tender_etl'), ('tender_api')

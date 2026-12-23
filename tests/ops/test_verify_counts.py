@@ -99,6 +99,8 @@ def test_env_example_and_sync_script_conventions() -> None:
     assert "--exit-on-error" in sync_text
     assert "--primary" not in sync_text
     assert "--backup" not in sync_text
+    assert "ALLOW_EMPTY_SYNC" in sync_text
+    assert "SELECT COUNT(*) FROM core.award;" in sync_text
 
 
 def test_resolve_urls_single_from_env() -> None:
