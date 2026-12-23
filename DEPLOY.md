@@ -10,7 +10,7 @@
 
 | 元件 | 建議版本 | 說明 |
 |---|---|---|
-| 作業系統 | Ubuntu 24.04 / 26.04（x64 或 ARM64）或 macOS | 主庫實測於 Ubuntu 26.04 ARM64 VM |
+| 作業系統 | Ubuntu 24.04 / 26.04（x64 或 ARM64）或 macOS；Windows 11 | 主庫實測於 Ubuntu 26.04 ARM64 VM；Windows 只用來執行 API 與 Dashboard（見第八節） |
 | Python | 3.11+（建議 3.12） | 執行 ETL、FastAPI 與 Streamlit |
 | PostgreSQL | **16.x**（主庫、備援庫與 `pg_dump` 同版） | 須啟用 `pg_trgm` 擴充 |
 | Google Cloud CLI | 最新版 `gcloud` | 上傳 GCS 備份與 ADC 登入 |
@@ -156,8 +156,9 @@ export GCS_BACKUP_BUCKET='gs://tender-backup-<PROJECT_ID>/backups'
 
 ### 1. 啟動 FastAPI（預設 port `8000`）
 ```bash
-uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ```
+- API 沒有登入驗證，所以只綁定本機 `127.0.0.1`，不要改成 `0.0.0.0`。開發時要自動重新載入可加 `--reload`；展示時不要加。
 - **健康檢查**：`GET http://127.0.0.1:8000/health`（回傳 `{"status": "ok", "database": "primary"}`）
 - **互動式 Swagger 文件**：`http://127.0.0.1:8000/docs`
 - **重新匯出靜態 OpenAPI 規格**：
@@ -166,9 +167,10 @@ uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
   ```
 
 ### 2. 啟動 Streamlit Dashboard（預設 port `8501`）
-- 在 `.env` 設定 `DASHBOARD_DATA_MODE=api`（接真實 API）或 `DASHBOARD_DATA_MODE=mock`（離線 Mock 展示），以及 `API_BASE_URL=http://localhost:8000`。
+- Dashboard **不會讀取 `.env`**，請在啟動的終端機設定環境變數，或啟動後在左側側邊欄切換資料來源。
+- `DASHBOARD_DATA_MODE=api` 接真實 API；`mock`（預設）為離線展示。
 ```bash
-streamlit run dashboard/app.py
+DASHBOARD_DATA_MODE=api API_BASE_URL=http://127.0.0.1:8000 streamlit run dashboard/app.py
 ```
 
 ---
@@ -197,3 +199,66 @@ streamlit run dashboard/app.py
 | `permission denied to create extension "pg_trgm"` | `pg_trgm` 須由 `postgres` 預先安裝，再由 `tender_owner` 執行 `db/schema.sql` |
 | 密碼含 `!` 登入失敗 | Shell 設定變數請用單引號 `'...'`；寫入 SQLAlchemy / PostgreSQL URL 時請將 `!` 編碼為 `%21` |
 | `Connection refused`（`127.0.0.1:6543`） | 確認 GCP Cloud SQL 實例為啟動狀態且 `cloud-sql-proxy` 仍在執行中 |
+
+---
+
+## 八、Windows 11 啟動步驟（API 與 Dashboard，連雲端備援庫）
+
+適用於組員電腦的開發、整合測試與展示。主庫建置與 `ops/*.sh` 同步腳本仍在 Ubuntu／macOS 執行。以下指令都在 **PowerShell**、專案根目錄執行。
+
+### 1. 建立虛擬環境並安裝套件
+```powershell
+py -0                          # 列出已安裝的 Python；沒有 3.12 時先執行：winget install Python.Python.3.12
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env    # 已經有 .env 就跳過，以免覆蓋
+```
+- 提示字元前面出現 `(.venv)` 才繼續安裝，否則套件會裝到系統的 Python。
+- `Activate.ps1` 被擋下時，先執行 `Set-ExecutionPolicy -Scope Process RemoteSigned`（只影響目前視窗）。
+
+### 2. 安裝 Cloud SQL Auth Proxy（只需一次）
+```powershell
+winget install Google.CloudSDK     # 裝完重開 PowerShell
+gcloud auth application-default login
+New-Item -ItemType Directory -Force "$HOME\bin" | Out-Null
+curl.exe -fL -o "$HOME\bin\cloud-sql-proxy.exe" https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.28.2/cloud-sql-proxy.x64.exe
+```
+
+### 3. 設定 `.env`
+```dotenv
+DB_TARGET=backup
+BACKUP_DB_URL=postgresql+psycopg2://tender_api:CHANGE_ME@127.0.0.1:6543/tender_db
+```
+實際連線字串由 Tim 私下提供，不可提交或貼在 Issue、PR。
+
+### 4. 依序開三個 PowerShell 視窗
+Cloud SQL 平時會停機，先請 Tim 開機。
+
+**視窗 1：Proxy**
+```powershell
+& "$HOME\bin\cloud-sql-proxy.exe" "<PROJECT_ID>:asia-east1:<INSTANCE_ID>" --address 127.0.0.1 --port 6543
+```
+
+**視窗 2：API**
+```powershell
+.\.venv\Scripts\Activate.ps1
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+```
+
+**視窗 3：Dashboard**（先確認 `http://127.0.0.1:8000/health` 回傳 `"database":"backup"`）
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:DASHBOARD_DATA_MODE = "api"
+$env:API_BASE_URL = "http://127.0.0.1:8000"
+streamlit run dashboard/app.py
+```
+
+### 5. Windows 常見問題
+
+| 症狀 | 原因與解法 |
+|---|---|
+| Proxy 出現 `bind: ... forbidden by its access permissions` | 6543 被 Windows 保留（Hyper-V 動態保留，範圍可能在重開機後改變）。用 `netsh int ipv4 show excludedportrange protocol=tcp` 查詢，改用不在範圍內的埠（例如 `--port 6600`），並同步修改 `.env` 的 `BACKUP_DB_URL` |
+| Dashboard 連到別的專案，或 API 回傳 404 | 8000 埠被其他程式佔用。用 `Get-NetTCPConnection -State Listen -LocalPort 8000` 查詢；改用其他埠時，`API_BASE_URL` 要一起改 |
+| Dashboard 仍顯示 Mock 資料 | 視窗 3 沒有設定 `$env:DASHBOARD_DATA_MODE`，或在設定前就已啟動；也可以直接在側邊欄切換 |
+| `/health` 回傳 `503` | Cloud SQL 未開機、Proxy 未啟動，或 `.env` 的埠與 Proxy 不同。改完 `.env` 要重啟 API |
