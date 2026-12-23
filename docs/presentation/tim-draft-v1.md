@@ -48,7 +48,7 @@ flowchart LR
     end
 
     subgraph APP["API 與儀表板"]
-        API["FastAPI REST API<br/>/search · /trend · /vendor · /health<br/>Swagger /docs"]
+        API["FastAPI REST API<br/>/tender/search · /tender/trend · /tender/vendor · /health<br/>Swagger /docs"]
         UI["Streamlit Dashboard<br/>7 張互動圖表＋共用篩選器"]
     end
 
@@ -92,11 +92,9 @@ flowchart LR
 
 ---
 
-## 段落 7｜遇到的困難與解決方法（Tim 部分素材）
+## 段落 7｜遇到的困難與解決方法（Tim 精選 2 項，配合全場 15 分鐘）
 
 | 遇到的困難 | 解決方法 |
 |---|---|
-| **Ubuntu 26.04 ARM64 預設套件不是 PG 16**，與 GCP Cloud SQL 16 版本不符導致 `pg_dump` 風險 | 改用官方 **PGDG 套件庫（`apt.postgresql.org`）** 明確安裝 `postgresql-16`，統一地端與雲端為 PG 16 |
-| **`pg_dump` 不含資料庫角色**，首次還原到 Cloud SQL 時發生 `permission denied` 與 `pg_trgm` 權限問題 | 在 `ops/sync_to_cloud.sh` 加入前置檢查，先於雲端由 `postgres` 建立同名三角色、移交 `tender_db` 擁有權並預裝 `pg_trgm` |
-| **GCP 強密碼含 `!` 特殊符號**，在 Shell 雙引號觸發歷史展開、在 URL 連線字串解析失敗 | Shell 一律以單引號管理並透過環境變數傳遞（不寫進指令列）；連線字串中以 `%21` URL 編碼，並寫入 `DEPLOY.md` 排錯表 |
-| **API 跨切片統計口徑不一致**：`/tender/trend` 最初用 `COALESCE(award_date, announce_date)`，比 `/tender/vendor` 少約 950 筆 | 經 PR #80 審查對齊，全面統一以 `a.announce_date` 為年度基準並排除負值減價（`award_amount >= 0`），確保同畫面切換分頁數字一致 |
+| **地端與雲端環境差異（PG 版本、角色與權限）**：Ubuntu 26.04 ARM64 預設套件非 PG 16，且 `pg_dump` 不含資料庫角色，首次還原到 Cloud SQL 發生權限與 `pg_trgm` 報錯 | 改用官方 PGDG 套件庫統一為 PG 16；於 `ops/sync_to_cloud.sh` 加入前置檢查，先由雲端 `postgres` 建立同名三角色、移交 `tender_db` 擁有權、預裝 `pg_trgm`，並加上空庫防呆避免誤覆蓋 |
+| **跨切片統計口徑對齊與安全連線**：`/tender/trend` 初版用 `COALESCE(award_date, announce_date)`，造成與 `/tender/vendor` 統計筆數落差約 950 筆；另 GCP 強密碼含 `!` 易造成連線字串解析失敗 | 全面統一以 `a.announce_date` 為年度基準並同步排除負值與 `over_budget_5x` 異常案，對齊趨勢與廠商兩支 API 的統計口徑；雲端連線統一走 Cloud SQL Auth Proxy（不開公網白名單）並以 `%21` 處理特殊字元編碼 |
