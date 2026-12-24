@@ -29,7 +29,7 @@
 
 | 元件 | 建議版本 | 誰需要 | 說明 |
 |---|---|---|---|
-| 作業系統 | Ubuntu 24.04 / 26.04（x64 或 ARM64）、macOS、Windows 11 | 所有人 | 主庫實測於 Ubuntu 26.04 ARM64 VM；組員路線實測於 Ubuntu 26.04 x64 |
+| 作業系統 | Ubuntu 24.04 / 26.04（x64 或 ARM64）、macOS、Windows 11 | 所有人 | 主庫實測於 Ubuntu 26.04 ARM64 VM；組員路線已在 Ubuntu 26.04 x64 啟動 Proxy、API 與 Dashboard，連線備援庫的結果見 Issue #96 |
 | Python | 3.11+（建議 3.12；3.14 實測可用） | 所有人 | 執行 ETL、FastAPI 與 Streamlit |
 | Google Cloud CLI | 最新版 `gcloud` | 所有人 | ADC 登入；維護者另用於 GCS 備份 |
 | Cloud SQL Auth Proxy | v2.x（實測 `v2.28.2`、`v2.28.4`） | 所有人 | 加密連至 Cloud SQL，不開公網白名單 |
@@ -389,7 +389,7 @@ psql -h 127.0.0.1 -p 6543 -U postgres -d tender_db -W -c "\password tender_api"
 
 ### 4. 執行地端 → GCS → GCP 完整同步與主備比對
 
-> ⚠️ **覆蓋警告**：`ops/sync_to_cloud.sh` 會以 `pg_restore --clean` **用本機主庫內容整個覆蓋雲端備援庫**。腳本目前**不會**在還原前檢查本機筆數，若本機庫是空的或匯入不完整，雲端資料會被清掉，而且結尾的主備比對在兩邊都空時仍可能顯示通過。
+> ⚠️ **覆蓋警告**：`ops/sync_to_cloud.sh` 會以 `pg_restore --clean` **用本機主庫內容整個覆蓋雲端備援庫**。腳本會在 `core.award` 為 0 筆時中止（PR #98），但**查不出「有資料但匯入不完整」**，這種情況仍會覆蓋雲端。不要設定 `ALLOW_EMPTY_SYNC=true` 略過檢查。
 >
 > 執行前務必：
 > 1. 確認已完成第五節第 4 步，且本機核心表筆數大於 0（`.venv/bin/python ops/verify_counts.py --single`）。
@@ -401,9 +401,10 @@ psql -h 127.0.0.1 -p 6543 -U postgres -d tender_db -W -c "\password tender_api"
 cd ~/Team-Project_gov-it-tender-analytics
 # 連線字串建議寫在 .env（chmod 600）後載入，避免密碼留在 shell 歷史
 set -a; . ./.env; set +a
-./ops/sync_to_cloud.sh
+# 腳本結尾會呼叫 python3 比對筆數，讓它使用 .venv 內的套件
+PATH="$PWD/.venv/bin:$PATH" ./ops/sync_to_cloud.sh
 ```
-腳本會依序執行：雲端角色與 `pg_trgm` 前置檢查 → `pg_dump -Fc` → 上傳 GCS → `pg_restore --clean --if-exists --exit-on-error` → 自動呼叫 `ops/verify_counts.py` 比對 14 張表與決標／預算總金額（全部 `+0` 差異才回傳成功）。
+腳本會依序執行：本機空庫、雲端角色與 `pg_trgm` 前置檢查 → `pg_dump -Fc` → 上傳 GCS → `pg_restore --clean --if-exists --exit-on-error` → 自動呼叫 `ops/verify_counts.py` 比對 14 張表與決標／預算總金額（全部 `+0` 差異才回傳成功）。
 
 ✅ 檢查點：比對結果全部 `+0`，且核心表筆數**大於 0**（兩邊都是 0 也會顯示 `+0`，請自行確認）。
 
