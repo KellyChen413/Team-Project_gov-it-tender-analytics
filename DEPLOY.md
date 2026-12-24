@@ -190,7 +190,14 @@ curl.exe -fL -o "$HOME\bin\cloud-sql-proxy.exe" https://storage.googleapis.com/c
 - `gcloud` 被執行原則擋住（`gcloud.ps1 cannot be loaded`）時，改打 `gcloud.cmd auth application-default login`。
 
 ### 4. 設定 `.env`
-要替換的值：`<密碼>`，**向 Tim 私下索取**（不可提交或貼在 Issue、PR）。用記事本打開 `.env`（`notepad .env`），一定要改這兩行：
+要替換的值：`<密碼>`，**向 Tim 私下索取**（不可提交或貼在 Issue、PR）。第 3 步重開 PowerShell 後會回到家目錄，先切回專案目錄再開檔：
+
+【Windows／PowerShell／`~\Team-Project_gov-it-tender-analytics`】
+```powershell
+cd ~\Team-Project_gov-it-tender-analytics
+notepad .env
+```
+一定要改這兩行：
 ```dotenv
 DB_TARGET=backup
 BACKUP_DB_URL=postgresql+psycopg2://tender_api:<密碼>@127.0.0.1:6543/tender_db
@@ -218,7 +225,7 @@ cd ~\Team-Project_gov-it-tender-analytics
 cd ~\Team-Project_gov-it-tender-analytics
 $env:DASHBOARD_DATA_MODE = "api"
 $env:API_BASE_URL = "http://127.0.0.1:8000"
-.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
 ✅ 檢查點：`http://127.0.0.1:8501` 顯示真實資料（非 Mock）。
 
@@ -341,6 +348,9 @@ read -rs -p "tender_etl 密碼: " ETL_PW; echo; export ETL_PW
 .venv/bin/python ops/verify_counts.py --single
 
 # 3) 執行 WBS 4.6 入庫後完整勾稽（20 項檢核）
+#    load_clean_csv.sh 結束時會刪除自己解壓的暫存目錄，所以要先手動解壓一份
+unzip <清洗定版壓縮檔路徑> -d ~/data/clean_csv
+#    <解壓後的 CSV 目錄> 是「直接包含 core/、staging/、ops/」的那一層
 .venv/bin/python -m etl.verify_post_load --db --csv-dir <解壓後的 CSV 目錄> --report post_load_report.md
 ```
 ✅ 檢查點：`verify_counts.py` 列出 14 張表且核心表筆數大於 0；勾稽報告 20 項全數通過。
@@ -360,7 +370,8 @@ read -rs -p "tender_etl 密碼: " ETL_PW; echo; export ETL_PW
 ### 2. 啟動 Cloud SQL Auth Proxy（綁定本機 `127.0.0.1:6543`）
 【主庫主機／視窗 1（常駐）／任意目錄】
 ```bash
-gcloud auth application-default login      # 首次使用
+gcloud auth login                          # 首次使用：供同步腳本的 gcloud storage cp 上傳備份
+gcloud auth application-default login      # 首次使用：供 Cloud SQL Auth Proxy 連線
 ~/bin/cloud-sql-proxy "<專案ID>:asia-east1:<執行個體ID>" --address 127.0.0.1 --port 6543
 ```
 
@@ -421,7 +432,7 @@ cd ~/Team-Project_gov-it-tender-analytics
 - **API**：`.venv/bin/python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000`（只綁 `127.0.0.1`，不要改成 `0.0.0.0`；開發時可加 `--reload`，展示時不要加）
 - **健康檢查**：`GET http://127.0.0.1:8000/health` 回傳 `{"status": "ok", "database": "primary"}`
 - **Swagger**：`http://127.0.0.1:8000/docs`
-- **Dashboard**：`DASHBOARD_DATA_MODE=api API_BASE_URL=http://127.0.0.1:8000 .venv/bin/python -m streamlit run dashboard/app.py`
+- **Dashboard**：`DASHBOARD_DATA_MODE=api API_BASE_URL=http://127.0.0.1:8000 .venv/bin/python -m streamlit run dashboard/app.py --server.address 127.0.0.1`
 
 ---
 
