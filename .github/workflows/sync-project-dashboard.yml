@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'docs/openapi.json'
       - '.github/workflows/sync-project-dashboard.yml'
 
 # 官方 Pages 部署所需最小權限（不對 repo 進行任何 git push，完全相容 main 分支保護）
@@ -54,7 +55,7 @@ jobs:
           PROJECT_READ_TOKEN: ${{ secrets.PROJECT_READ_TOKEN }}
         run: |
           mkdir -p _site
-          cp site/index.html _site/index.html
+          cp site/index.html site/api-docs.html docs/openapi.json _site/
 
           python3 - <<'PYEOF'
           import json
